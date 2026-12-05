@@ -1,0 +1,1016 @@
+#!/usr/bin/env python3
+"""Build the static reading site for «Сказки Молодого Туда».
+
+The book text is read directly from the DOCX files in ~/Downloads, cleaned of
+layout artefacts, split into chapters and rendered as static HTML.
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import zipfile
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+SITE = ROOT / "site"
+DOCX = {
+    "ru": Path.home() / "Downloads" / "Макет на печать (1).docx",
+    "en": Path.home() / "Downloads" / "English Version.docx",
+    "fr": Path.home() / "Downloads" / "_Франц.docx",
+    "es": Path.home() / "Downloads" / "Versión en Español.docx",
+}
+
+FR_CH3_PRELUDE = ROOT / "tools" / "fr_chapitre3_debut.txt"
+ILLUSTRATION_LAYOUT = json.loads(
+    (ROOT / "tools" / "illustration_layout.json").read_text(encoding="utf-8")
+)
+ILLUSTRATION_DIR = SITE / "assets" / "illustrations"
+
+NS = {"w": "http://schemas.openxmlformats.org/wordprocessingml/2006/main"}
+
+UI = {
+    "ru": {
+        "html_lang": "ru",
+        "lang_native": "Русский",
+        "lang_short": "RU",
+        "series": "Сказки Молодого Туда",
+        "book": "Книга первая",
+        "start": "Начать читать",
+        "contents": "Оглавление",
+        "language": "Язык",
+        "back_home": "К серии",
+        "back_book": "К книге",
+        "prev": "Предыдущая глава",
+        "next": "Следующая глава",
+        "end": "Конец первой книги",
+        "end_note": "Вторая книга — скоро.",
+        "minutes": "мин чтения",
+        "chapter": "Глава",
+        "chapters": "глав",
+        "font_down": "Уменьшить шрифт",
+        "font_up": "Увеличить шрифт",
+        "theme": "Сменить тему",
+        "controls": "Настройки чтения",
+        "about": "О книге",
+        "books": "Книги серии",
+        "coming_soon": "Скоро",
+        "choose": "Выберите язык",
+        "spanish_soon": "Испанская версия готовится.",
+        "copyright": "© Сказки Молодого Туда",
+        "read": "Читать",
+        "to_book": "К книге",
+        "home": "На главную",
+        "cover_alt": "Обложка книги «{title}»",
+    },
+    "en": {
+        "html_lang": "en",
+        "lang_native": "English",
+        "lang_short": "EN",
+        "series": "Tales of Molodoy Tud",
+        "book": "Book One",
+        "start": "Start reading",
+        "contents": "Contents",
+        "language": "Language",
+        "back_home": "The series",
+        "back_book": "The book",
+        "prev": "Previous chapter",
+        "next": "Next chapter",
+        "end": "The end of the first book",
+        "end_note": "The second book is coming soon.",
+        "minutes": "min read",
+        "chapter": "Chapter",
+        "chapters": "chapters",
+        "font_down": "Smaller text",
+        "font_up": "Larger text",
+        "theme": "Change theme",
+        "controls": "Reading settings",
+        "about": "About the book",
+        "books": "Books in the series",
+        "coming_soon": "Coming soon",
+        "choose": "Choose your language",
+        "spanish_soon": "The Spanish edition is in preparation.",
+        "copyright": "© Tales of Molodoy Tud",
+        "read": "Read",
+        "to_book": "The book",
+        "home": "Home",
+        "cover_alt": "Cover of the book “{title}”",
+    },
+    "fr": {
+        "html_lang": "fr",
+        "lang_native": "Français",
+        "lang_short": "FR",
+        "series": "Les Contes de Molodoy Tud",
+        "book": "Livre premier",
+        "start": "Commencer la lecture",
+        "contents": "Sommaire",
+        "language": "Langue",
+        "back_home": "La série",
+        "back_book": "Le livre",
+        "prev": "Chapitre précédent",
+        "next": "Chapitre suivant",
+        "end": "Fin du premier livre",
+        "end_note": "Le deuxième livre arrive bientôt.",
+        "minutes": "min de lecture",
+        "chapter": "Chapitre",
+        "chapters": "chapitres",
+        "font_down": "Réduire le texte",
+        "font_up": "Agrandir le texte",
+        "theme": "Changer le thème",
+        "controls": "Réglages de lecture",
+        "about": "À propos du livre",
+        "books": "Livres de la série",
+        "coming_soon": "Bientôt",
+        "choose": "Choisissez votre langue",
+        "spanish_soon": "L’édition espagnole est en préparation.",
+        "copyright": "© Les Contes de Molodoy Tud",
+        "read": "Lire",
+        "to_book": "Le livre",
+        "home": "Accueil",
+        "cover_alt": "Couverture du livre « {title} »",
+    },
+    "es": {
+        "html_lang": "es",
+        "lang_native": "Español",
+        "lang_short": "ES",
+        "series": "Cuentos de Molodói Tud",
+        "book": "Libro primero",
+        "start": "Empezar a leer",
+        "contents": "Índice",
+        "language": "Idioma",
+        "back_home": "La serie",
+        "back_book": "El libro",
+        "prev": "Capítulo anterior",
+        "next": "Capítulo siguiente",
+        "end": "Fin del primer libro",
+        "end_note": "El segundo libro llegará pronto.",
+        "minutes": "min de lectura",
+        "chapter": "Capítulo",
+        "chapters": "capítulos",
+        "font_down": "Texto más pequeño",
+        "font_up": "Texto más grande",
+        "theme": "Cambiar tema",
+        "controls": "Ajustes de lectura",
+        "about": "Sobre el libro",
+        "books": "Libros de la serie",
+        "coming_soon": "Próximamente",
+        "choose": "Elige tu idioma",
+        "spanish_soon": "La edición española está en preparación.",
+        "copyright": "© Cuentos de Molodói Tud",
+        "read": "Leer",
+        "to_book": "El libro",
+        "home": "Inicio",
+        "cover_alt": "Portada del libro « {title} »",
+    },
+}
+
+BOOKS = {
+    "ru": {
+        "slug": "kniga-1",
+        "title": "Как Новый год пришёл в Молодой Туд",
+        "description": (
+            "Первая книга серии: от первого холода до большой весенней воды, "
+            "от Зяблика до Серой угрозы. История о том, что зима не страшна, "
+            "если рядом кто-то есть."
+        ),
+        "chapters": [
+            ("predislovie", "Предисловие", "Предисловие", None, False),
+            ("osen-v-molodom-tude", "Осень в Молодом Туде", "Осень в Молодом Туде", 1, False),
+            ("zyablik", "Зяблик", "Зяблик", 2, False),
+            ("ryzhie-shtanishki", "Рыжие штанишки", "Рыжие штанишки", 3, False),
+            ("tonkiy-led", "Тонкий лёд", "Тонкий лёд", 4, False),
+            ("silki", "Силки", "Силки", 5, False),
+            ("novyy-god", "Новый год в Молодом Туде", "Новый год в Молодом Туде", 6, False),
+            ("pismo-s-severa", "Письмо с Севера", "Письмо с Севера", 7, False),
+            ("seraya-ugroza", "Серая угроза", "# Серая угроза", 8, False),
+        ],
+    },
+    "en": {
+        "slug": "book-1",
+        "title": "How the New Year Came to Molodoy Tud",
+        "description": (
+            "The first book in the series: from the first frost to the great spring flood, "
+            "from the Chaffinch to the Grey Threat. A story about how winter is not "
+            "frightening when someone is beside you."
+        ),
+        "chapters": [
+            ("foreword", "Foreword", "Foreword", None, False),
+            ("autumn-in-molodoy-tud", "Autumn in Molodoy Tud", "Autumn in Molodoy Tud", 1, False),
+            ("the-chaffinch", "The Chaffinch", "The Chaffinch", 2, False),
+            ("the-little-red-trousers", "The Little Red Trousers", "The Little Red Trousers", 3, False),
+            ("thin-ice", "Thin Ice", "Thin Ice", 4, False),
+            ("the-trap", "The Trap", "The Trap", 5, False),
+            ("new-year-in-molodoy-tud", "New Year in Molodoy Tud", "New Year in Molodoy Tud", 6, False),
+            ("a-letter-from-the-north", "A Letter from the North", "A Letter from the North", 7, False),
+            ("the-grey-threat", "The Grey Threat", "The Grey Threat", 8, False),
+        ],
+    },
+    "fr": {
+        "slug": "livre-1",
+        "title": "Comment le Nouvel An est arrivé à Molodoy Tud",
+        "description": (
+            "Le premier livre de la série : du premier gel à la grande crue printanière, "
+            "du Pinson à la Menace grise. Une histoire qui rappelle que l’hiver n’est pas "
+            "effrayant quand quelqu’un est près de vous."
+        ),
+        "chapters": [
+            ("preface", "Préface", "Préface", None, False),
+            ("automne-a-molodoy-tud", "L’automne à Molodoy Tud", "L'automne à Molodoy Tud", 1, False),
+            ("le-pinson", "Le Pinson", "Le Pinson", 2, False),
+            ("les-culottes-rouges", "Les Culottes rouges", "— Et s'ils rient encore ?", 3, True),
+            ("la-glace-fragile", "La Glace fragile", "Chapitre quatre. La Glace fragile", 4, False),
+            ("les-pieges", "Les Pièges", "Chapitre cinq. Les Pièges", 5, False),
+            ("le-nouvel-an", "Le Nouvel An à Molodoy Tud", "Chapitre six. Le Nouvel An à Molodoy Tud", 6, False),
+            ("une-lettre-du-nord", "Une lettre du Nord", "Chapitre sept. Une lettre du Nord", 7, False),
+            ("la-menace-grise", "La Menace grise", "Chapitre huit. La Menace grise", 8, False),
+        ],
+    },
+    "es": {
+        "slug": "libro-1",
+        "title": "Cómo el Año Nuevo llegó a Molodói Tud",
+        "description": (
+            "El primer libro de la serie: desde la primera helada hasta la gran crecida "
+            "de primavera, desde el Pinzón hasta la Amenaza gris. Una historia sobre cómo "
+            "el invierno no da miedo cuando alguien está a tu lado."
+        ),
+        "chapters": [
+            ("prologo", "Prólogo", "Prólogo", None, False),
+            ("el-otono-en-molodoi-tud", "El otoño en Molodói Tud", "El otoño en Molodói Tud", 1, False),
+            ("el-pinzon", "El pinzón", "El pinzón", 2, False),
+            ("los-pantalones-rojos", "Los pantalones rojos", "Capítulo tres. Los pantalones rojos", 3, False),
+            ("el-hielo-fino", "El hielo fino", "Capítulo cuatro. El hielo fino", 4, False),
+            ("las-trampas", "Las trampas", "Capítulo cinco. Las trampas", 5, False),
+            ("el-ano-nuevo-en-molodoi-tud", "El Año Nuevo en Molodói Tud", "Capítulo seis. El Año Nuevo en Molodói Tud", 6, False),
+            ("una-carta-del-norte", "Una carta del Norte", "Capítulo siete. Una carta del Norte", 7, False),
+            ("la-amenaza-gris", "La amenaza gris", "Capítulo ocho. La amenaza gris", 8, False),
+        ],
+    },
+}
+
+LANG_ORDER = ["ru", "en", "fr", "es"]
+LANG_LABELS = {
+    "ru": ("Русский", "RU", "Как Новый год пришёл в Молодой Туд"),
+    "en": ("English", "EN", "How the New Year Came to Molodoy Tud"),
+    "fr": ("Français", "FR", "Comment le Nouvel An est arrivé à Molodoy Tud"),
+    "es": ("Español", "ES", "Cómo el Año Nuevo llegó a Molodói Tud"),
+}
+
+
+def normalize(text: str) -> str:
+    text = text.replace("\u00a0", " ").replace("\u200b", "").replace("\ufeff", "")
+    text = re.sub(r"[ \t]+", " ", text)
+    return text.strip()
+
+
+CONTRACTIONS = {
+    "aren't": "are not",
+    "can't": "cannot",
+    "couldn't": "could not",
+    "daren't": "dare not",
+    "didn't": "did not",
+    "doesn't": "does not",
+    "don't": "do not",
+    "hadn't": "had not",
+    "hasn't": "has not",
+    "haven't": "have not",
+    "isn't": "is not",
+    "mayn't": "may not",
+    "mightn't": "might not",
+    "mustn't": "must not",
+    "needn't": "need not",
+    "oughtn't": "ought not",
+    "shan't": "shall not",
+    "shouldn't": "should not",
+    "wasn't": "was not",
+    "weren't": "were not",
+    "won't": "will not",
+    "wouldn't": "would not",
+    "i'm": "i am",
+    "you're": "you are",
+    "he's": "he is",
+    "she's": "she is",
+    "it's": "it is",
+    "we're": "we are",
+    "they're": "they are",
+    "that's": "that is",
+    "there's": "there is",
+    "here's": "here is",
+    "what's": "what is",
+    "who's": "who is",
+    "where's": "where is",
+    "when's": "when is",
+    "why's": "why is",
+    "how's": "how is",
+    "let's": "let us",
+    "i'll": "i will",
+    "you'll": "you will",
+    "he'll": "he will",
+    "she'll": "she will",
+    "it'll": "it will",
+    "we'll": "we will",
+    "they'll": "they will",
+    "there'll": "there will",
+    "that'll": "that will",
+    "i've": "i have",
+    "you've": "you have",
+    "we've": "we have",
+    "they've": "they have",
+    "i'd": "i would",
+    "you'd": "you would",
+    "he'd": "he would",
+    "she'd": "she would",
+    "we'd": "we would",
+    "they'd": "they would",
+}
+CONTRACTION_RE = re.compile(
+    r"\b(" + "|".join(re.escape(k) for k in sorted(CONTRACTIONS, key=len, reverse=True)) + r")\b",
+    re.I,
+)
+
+
+def expand_contraction(match: re.Match) -> str:
+    word = match.group(0)
+    expanded = CONTRACTIONS[word.lower()]
+    if word[0].isupper():
+        expanded = expanded[0].upper() + expanded[1:]
+    return expanded
+
+
+def normalize_english(text: str) -> str:
+    """Bring the supplied English text into the series' house style.
+
+    The translation arrives with contractions, a few inconsistent character
+    spellings and occasional spacing artefacts. The narrative voice of the
+    series does not use contractions, and the locked names use Otterling,
+    Tuk and Mr Otter.
+    """
+    text = text.replace("’", "'")
+    text = re.sub(r"\bHe's got\b", "He has", text)
+    text = re.sub(r"\bhe's got\b", "he has", text)
+    text = re.sub(r"\bShe's got\b", "She has", text)
+    text = re.sub(r"\bshe's got\b", "she has", text)
+    text = re.sub(r"\bIt's got\b", "It has", text)
+    text = re.sub(r"\bit's got\b", "it has", text)
+    text = re.sub(r"\bMr\.", "Mr", text)
+    text = re.sub(r"\bTuck\b", "Tuk", text)
+    text = re.sub(r"\bLittle Otterling\b", "Otterling", text)
+    text = re.sub(r"\bLittle Otter\b", "Otterling", text)
+    text = text.replace("cozi downer", "cosy down comforter")
+    text = text.replace(
+        "The Beavers had been already, eaten their breakfast, and got straight to work.",
+        "The Beavers had already eaten their breakfast and got straight to work.",
+    )
+    text = text.replace(
+        "The mistress herself sat on the porch and grooming",
+        "The mistress herself sat on the porch grooming",
+    )
+    text = text.replace("MrCOtter", "Mr Otter")
+    text = re.sub(r"\bourHome\b", "our home", text)
+    text = text.replace("“he is freezing,”", "“He is freezing,”")
+    text = text.replace(
+        "and a damp, penetrating cold water, rose from the water.",
+        "and a damp, penetrating cold rose from the water.",
+    )
+    text = text.replace("It was not yet five pm", "It was not yet five in the afternoon")
+    text = text.replace(
+        "and scent of burning birchwood drifted",
+        "and the scent of burning birchwood drifted",
+    )
+    text = re.sub(r"\bSparrowville\b", "Sparrovill", text)
+    text = text.replace("Mr and Ms Otter", "Mr Otter and Mama Otter")
+    text = re.sub(r"\bMs Otter\b", "Mama Otter", text)
+    text = re.sub(r"\bMother\b", "Mama Otter", text)
+    text = re.sub(r"\bDad\b", "Papa", text)
+    text = text.replace("Will not you", "Will you not")
+    text = text.replace("did not he", "did he not")
+    text = text.replace("The chaffinch", "The Chaffinch")
+    text = text.replace("its little feet", "his little feet")
+    text = text.replace("it whispered", "he whispered")
+    text = text.replace("looked at it, not knowing", "looked at him, not knowing")
+    text = text.replace("The Count studied it", "The Count studied him")
+    text = text.replace("“A chaffinch?”", "“A Chaffinch?”")
+    text = text.replace("The Chaffinch could not do either.", "The Chaffinch could do neither.")
+    text = text.replace("Duck Captain", "Captain Duck")
+    text = text.replace("“he is freezing,”", "“He is freezing,”")
+    text = CONTRACTION_RE.sub(expand_contraction, text)
+    text = re.sub(r"\s+([,.;:!?])", r"\1", text)
+    text = re.sub(r"([.!?])(?=[A-ZÀ-Þ])", r"\1 ", text)
+    text = re.sub(r",(?=[A-Za-zÀ-ÿ])", ", ", text)
+    text = re.sub(r"“\s+", "“", text)
+    text = re.sub(r"\s+”", "”", text)
+    text = re.sub(r"(^|[\s([{—–])'", r"\1‘", text)
+    text = text.replace("'", "’")
+    return text
+
+
+def normalize_spanish(text: str) -> str:
+    """Clean the small spacing artefacts in the Spanish DOCX."""
+    text = re.sub(r"\s+([,.;:!?])", r"\1", text)
+    text = re.sub(r"([.!?])(?=[A-ZÁÉÍÓÚÜÑ])", r"\1 ", text)
+    text = re.sub(r",(?=[A-Za-zÁÉÍÓÚÜÑáéíóúüñ])", ", ", text)
+    return text
+
+
+def inline_html(text: str) -> str:
+    """Escape a run and apply the very small amount of Markdown used in the docs."""
+    text = html.escape(text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", text, flags=re.S)
+    text = re.sub(r"\*(.+?)\*", r"<em>\1</em>", text, flags=re.S)
+    return text
+
+
+def read_paragraphs(path: Path, lang: str) -> list[dict]:
+    with zipfile.ZipFile(path) as z:
+        root = ET.fromstring(z.read("word/document.xml"))
+
+    paragraphs = []
+    for p in root.findall(".//w:body/w:p", NS):
+        style = ""
+        ppr = p.find("w:pPr", NS)
+        if ppr is not None:
+            ps = ppr.find("w:pStyle", NS)
+            if ps is not None:
+                style = ps.get(f"{{{NS['w']}}}val", "")
+
+        pieces = []
+        plain = []
+        for r in p.findall(".//w:r", NS):
+            rpr = r.find("w:rPr", NS)
+            italic = rpr is not None and rpr.find("w:i", NS) is not None
+            bold = rpr is not None and rpr.find("w:b", NS) is not None
+
+            rbuf = []
+            for child in list(r):
+                tag = child.tag.split("}")[-1]
+                if tag == "t":
+                    rbuf.append(child.text or "")
+                elif tag == "br":
+                    rbuf.append("\n")
+                elif tag == "tab":
+                    rbuf.append(" ")
+            rtext = normalize("".join(rbuf))
+            if not rtext:
+                continue
+            if lang == "en":
+                rtext = normalize_english(rtext)
+            elif lang == "es":
+                rtext = normalize_spanish(rtext)
+            plain.append(rtext)
+            h = inline_html(rtext)
+            if italic:
+                h = f"<em>{h}</em>"
+            if bold:
+                h = f"<strong>{h}</strong>"
+            pieces.append(h)
+
+        text = normalize("".join(plain))
+        if not text:
+            continue
+        para_html = "".join(pieces).replace("\n", "<br>")
+        if lang == "en":
+            para_html = para_html.replace("ourHome", "our home")
+            para_html = para_html.replace("“he is freezing,”", "“He is freezing,”")
+            para_html = para_html.replace("Will not you", "Will you not")
+            para_html = para_html.replace("did not he", "did he not")
+            para_html = re.sub(r"\s+([,.;:!?])", r"\1", para_html)
+        elif lang == "es":
+            para_html = re.sub(r"\s+([,.;:!?])", r"\1", para_html)
+        paragraphs.append({
+            "text": text,
+            "html": para_html,
+            "style": style,
+        })
+    return paragraphs
+
+
+ARTIFACTS = {
+    "Макет на печать",
+    "English Version",
+    "Frances",
+    "Versión en Español",
+    "Chapter Three",
+    "***",
+    "* * *",
+}
+
+NOTE_RE = re.compile(r"^\*?\(.*\)\*?$", re.S)
+PAGE_RE = re.compile(r"^\d+$")
+
+
+def is_noise(text: str) -> bool:
+    if not text:
+        return True
+    if text in ARTIFACTS:
+        return True
+    if NOTE_RE.match(text):
+        return True
+    if PAGE_RE.match(text):
+        return True
+    return False
+
+
+def extract_book(lang: str) -> list[dict]:
+    paras = read_paragraphs(DOCX[lang], lang)
+    chapters_meta = BOOKS[lang]["chapters"]
+
+    starts = []
+    cursor = 0
+    for _, _, marker, _, _ in chapters_meta:
+        found = None
+        for i in range(cursor, len(paras)):
+            if normalize(paras[i]["text"]) == normalize(marker):
+                found = i
+                break
+        if found is None:
+            raise SystemExit(f"{lang}: chapter marker not found: {marker!r}")
+        starts.append(found)
+        cursor = found + 1
+
+    result = []
+    for n, (slug, title, _, number, include_marker) in enumerate(chapters_meta):
+        start = starts[n] + (0 if include_marker else 1)
+        end = starts[n + 1] if n + 1 < len(starts) else len(paras)
+        body = [p for p in paras[start:end] if not is_noise(p["text"])]
+
+        if lang == "fr" and slug == "les-culottes-rouges" and FR_CH3_PRELUDE.exists():
+            prelude = [
+                part.strip()
+                for part in FR_CH3_PRELUDE.read_text(encoding="utf-8").split("\n\n")
+                if part.strip()
+            ]
+            body = [{"text": part, "html": inline_html(part)} for part in prelude] + body
+
+        # Drop a leading chapter-number label if one survived.
+        while body and re.fullmatch(r"(Chapter|Chapitre|Capítulo)\s+\w+", body[0]["text"], re.I):
+            body.pop(0)
+
+        cursor = 0
+        for image, anchor in ILLUSTRATION_LAYOUT.get(lang, {}).get(slug, []):
+            found = None
+            for i in range(cursor, len(body)):
+                if anchor in body[i]["text"]:
+                    found = i
+                    break
+            if found is None:
+                raise SystemExit(f"{lang}/{slug}: illustration anchor not found: {anchor!r}")
+            body.insert(found + 1, {
+                "text": "",
+                "html": illustration_html(lang, image, title),
+            })
+            cursor = found + 2
+
+        words = re.findall(r"[0-9A-Za-zÀ-ÖØ-öø-ÿĀ-žА-Яа-яЁё]+", " ".join(p["text"] for p in body))
+        result.append({
+            "slug": slug,
+            "title": title,
+            "number": number,
+            "html": [p["html"] for p in body],
+            "words": len(words),
+        })
+    return result
+
+
+def esc(value: str) -> str:
+    return html.escape(value, quote=True)
+
+
+def asset_version(path: Path) -> int:
+    return int(path.stat().st_mtime) if path.exists() else 0
+
+
+ILLUSTRATION_ALT = {
+    "ru": "Иллюстрация к главе «{title}»",
+    "en": "Illustration for the chapter “{title}”",
+    "fr": "Illustration du chapitre « {title} »",
+    "es": "Ilustración del capítulo « {title} »",
+}
+
+
+def jpeg_size(path: Path) -> tuple[int, int] | None:
+    data = path.read_bytes()
+    if data[:2] != b"\xff\xd8":
+        return None
+    i = 2
+    while i < len(data) - 9:
+        if data[i] != 0xFF:
+            i += 1
+            continue
+        marker = data[i + 1]
+        if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+            height = int.from_bytes(data[i + 5:i + 7], "big")
+            width = int.from_bytes(data[i + 7:i + 9], "big")
+            return width, height
+        if marker in (0xD8, 0xD9):
+            i += 2
+            continue
+        length = int.from_bytes(data[i + 2:i + 4], "big")
+        i += 2 + length
+    return None
+
+
+def illustration_html(lang: str, image: str, chapter_title: str) -> str:
+    path = ILLUSTRATION_DIR / image
+    size = jpeg_size(path)
+    dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
+    alt = ILLUSTRATION_ALT[lang].format(title=chapter_title)
+    return (
+        f'<figure class="illustration">'
+        f'<img src="/assets/illustrations/{image}"{dims} alt="{esc(alt)}" '
+        f'loading="lazy" decoding="async">'
+        f'</figure>'
+    )
+
+
+def head(
+    *,
+    lang: str,
+    page_title: str,
+    description: str,
+    alternates: dict[str, str] | None = None,
+    og_type: str = "website",
+    extra_class: str = "",
+) -> str:
+    alternates = alternates or {}
+    alt_tags = "\n".join(
+        f'  <link rel="alternate" hreflang="{code}" href="{href}">'
+        for code, href in alternates.items()
+    )
+    return f"""<!doctype html>
+<html lang="{UI[lang]["html_lang"]}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{esc(page_title)}</title>
+  <meta name="description" content="{esc(description)}">
+  <meta name="theme-color" content="#081628">
+  <meta property="og:type" content="{og_type}">
+  <meta property="og:title" content="{esc(page_title)}">
+  <meta property="og:description" content="{esc(description)}">
+  <meta property="og:image" content="/assets/cover-1085.jpg">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Literata:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/site.css?v={asset_version(SITE / 'assets' / 'site.css')}">
+{alt_tags}
+</head>
+<body class="{extra_class}">
+"""
+
+
+def language_switch(lang: str, current_index: int | None = None) -> str:
+    bits = []
+    for code in LANG_ORDER:
+        label, short, title = LANG_LABELS[code]
+        if current_index is None:
+            href = f'/{code}/{BOOKS[code]["slug"]}/'
+        else:
+            ch = BOOKS[code]["chapters"][current_index]
+            href = f'/{code}/{BOOKS[code]["slug"]}/{ch[0]}/'
+        active = " is-active" if code == lang else ""
+        bits.append(
+            f'<a class="lang-pill{active}" href="{href}" hreflang="{code}" lang="{code}" '
+            f'title="{esc(title)}">{short}<span class="sr-only"> {esc(label)}</span></a>'
+        )
+    return f'<nav class="lang-switch" aria-label="{esc(UI[lang]["language"])}">' + "".join(bits) + "</nav>"
+
+
+def header(
+    lang: str,
+    *,
+    book_href: str,
+    back_label: str,
+    current_index: int | None = None,
+) -> str:
+    ui = UI[lang]
+    return f"""<header class="topbar">
+  <a class="brand" href="/" aria-label="{esc(ui["series"])} — {esc(ui["home"])}">
+    <span class="brand-mark" aria-hidden="true">✦</span>
+    <span class="brand-text">{esc(ui["series"])}</span>
+  </a>
+  <div class="topbar-actions">
+    <a class="topbar-link" href="{book_href}">{esc(back_label)}</a>
+    {language_switch(lang, current_index)}
+  </div>
+</header>
+"""
+
+
+def footer(lang: str) -> str:
+    ui = UI[lang]
+    return f"""<footer class="site-footer">
+  <span>{esc(ui["copyright"])}</span>
+  <span class="footer-dot" aria-hidden="true">✦</span>
+  <a href="/">{esc(ui["home"])}</a>
+</footer>
+</body>
+</html>
+"""
+
+
+def reading_time(words: int, lang: str) -> str:
+    minutes = max(1, round(words / 180))
+    return f"{minutes} {UI[lang]['minutes']}"
+
+
+def chapter_label(ch: dict, lang: str) -> str:
+    if ch["number"] is None:
+        return UI[lang]["chapter"] if False else ""
+    return f'{UI[lang]["chapter"]} {ch["number"]}'
+
+
+def render_home() -> str:
+    lang = "ru"
+    ui = UI[lang]
+    alternates = {
+        "ru": "/ru/kniga-1/",
+        "en": "/en/book-1/",
+        "fr": "/fr/livre-1/",
+        "es": "/es/libro-1/",
+    }
+    page = head(
+        lang=lang,
+        page_title="Сказки Молодого Туда — Как Новый год пришёл в Молодой Туд",
+        description=(
+            "Литературный сайт серии «Сказки Молодого Туда». Первая книга — "
+            "«Как Новый год пришёл в Молодой Туд» — на русском, английском, французском и испанском языках."
+        ),
+        alternates=alternates,
+        extra_class="home-page",
+    )
+    cards = []
+    for code in LANG_ORDER:
+        label, short, title = LANG_LABELS[code]
+        meta = BOOKS[code]
+        cards.append(
+            f'<a class="language-card" href="/{code}/{meta["slug"]}/" hreflang="{code}" lang="{code}">'
+            f'<span class="language-code">{short}</span>'
+            f'<span class="language-name">{esc(label)}</span>'
+            f'<span class="language-title">{esc(title)}</span>'
+            f'<span class="language-arrow" aria-hidden="true">→</span>'
+            f'</a>'
+        )
+    page += f"""
+<main>
+  <section class="hero">
+    <div class="cover-stage">
+      <div class="cover-glow" aria-hidden="true"></div>
+      <picture>
+        <source media="(max-width: 640px)" srcset="/assets/cover-800.jpg">
+        <source media="(max-width: 1000px)" srcset="/assets/cover-800.jpg">
+        <img class="cover-image" src="/assets/cover-1085.jpg" width="1085" height="1449"
+             alt="Обложка книги «Как Новый год пришёл в Молодой Туд»: папа-выдра и Выдрик у окна, янтарный камешек, падающая звезда и Ледяной медведь">
+      </picture>
+    </div>
+    <div class="hero-copy">
+      <p class="eyebrow">{esc(ui["series"])}</p>
+      <h1>Как Новый год<br>пришёл в Молодой Туд</h1>
+      <p class="book-line">{esc(ui["book"])} · {esc(ui["choose"])}</p>
+      <p class="lead">{esc(BOOKS["ru"]["description"])}</p>
+      <div class="language-grid">
+        {''.join(cards)}
+      </div>
+    </div>
+  </section>
+
+  <section class="series-section">
+    <div class="section-heading">
+      <p class="eyebrow">{esc(ui["books"])}</p>
+      <h2>Первая книга серии</h2>
+    </div>
+    <div class="book-cards">
+      <a class="book-card" href="/ru/kniga-1/">
+        <span class="book-card-number">01</span>
+        <span class="book-card-body">
+          <span class="book-card-title">Как Новый год пришёл в Молодой Туд</span>
+          <span class="book-card-meta">Русский · English · Français · Español</span>
+        </span>
+        <span class="book-card-arrow" aria-hidden="true">→</span>
+      </a>
+      <div class="book-card is-muted">
+        <span class="book-card-number">02</span>
+        <span class="book-card-body">
+          <span class="book-card-title">Вторая книга</span>
+          <span class="book-card-meta">{esc(ui["coming_soon"])}</span>
+        </span>
+      </div>
+    </div>
+  </section>
+</main>
+{footer(lang)}"""
+    return page
+
+
+def render_book(lang: str, chapters: list[dict]) -> str:
+    ui = UI[lang]
+    meta = BOOKS[lang]
+    book_url = f"/{lang}/{meta['slug']}/"
+    cover_alt = ui["cover_alt"].format(title=meta["title"])
+    first = chapters[0]
+    alternates = {
+        code: f"/{code}/{BOOKS[code]['slug']}/"
+        for code in ("ru", "en", "fr", "es")
+    }
+    toc = []
+    for i, ch in enumerate(chapters):
+        label = chapter_label(ch, lang)
+        toc.append(
+            f'<li>'
+            f'<a class="toc-item" href="{book_url}{ch["slug"]}/">'
+            f'<span class="toc-number">{f"{ch["number"]:02d}" if ch["number"] is not None else "✦"}</span>'
+            f'<span class="toc-body"><span class="toc-title">{esc(ch["title"])}</span>'
+            f'<span class="toc-meta">{esc(label or ui["book"])} · {reading_time(ch["words"], lang)}</span></span>'
+            f'<span class="toc-arrow" aria-hidden="true">→</span>'
+            f'</a></li>'
+        )
+    page = head(
+        lang=lang,
+        page_title=f"{meta['title']} — {ui['series']}",
+        description=meta["description"],
+        alternates=alternates,
+        og_type="book",
+        extra_class="book-page",
+    )
+    page += header(lang, book_href="/", back_label=ui["back_home"])
+    page += f"""
+<main class="book-wrap">
+  <section class="book-hero">
+    <div class="book-cover">
+      <picture>
+        <source media="(max-width: 640px)" srcset="/assets/cover-800.jpg">
+        <source media="(max-width: 1000px)" srcset="/assets/cover-800.jpg">
+        <img src="/assets/cover-1085.jpg" width="1085" height="1449"
+             alt="{esc(cover_alt)}">
+      </picture>
+    </div>
+    <div class="book-intro">
+      <p class="eyebrow">{esc(ui["series"])}</p>
+      <p class="book-kicker">{esc(ui["book"])}</p>
+      <h1>{esc(meta["title"])}</h1>
+      <p class="lead">{esc(meta["description"])}</p>
+      <div class="book-actions">
+        <a class="button button-primary" href="{book_url}{first['slug']}/">{esc(ui["start"])}</a>
+        <a class="button button-ghost" href="#contents">{esc(ui["contents"])}</a>
+      </div>
+      <div class="book-facts">
+        <span>{len(chapters) - 1} {esc(ui["chapters"])}</span>
+        <span>·</span>
+        <span>{reading_time(sum(ch['words'] for ch in chapters), lang)}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="contents-section" id="contents">
+    <div class="section-heading">
+      <p class="eyebrow">{esc(ui["book"])}</p>
+      <h2>{esc(ui["contents"])}</h2>
+    </div>
+    <ol class="toc">
+      {''.join(toc)}
+    </ol>
+  </section>
+
+  <section class="end-note">
+    <span class="end-star" aria-hidden="true">✦</span>
+    <p>{esc(ui["end"])}. {esc(ui["end_note"])}</p>
+  </section>
+</main>
+{footer(lang)}"""
+    return page
+
+
+def render_chapter(lang: str, chapters: list[dict], index: int) -> str:
+    ui = UI[lang]
+    meta = BOOKS[lang]
+    ch = chapters[index]
+    book_url = f"/{lang}/{meta['slug']}/"
+    chapter_url = f"{book_url}{ch['slug']}/"
+    prev_ch = chapters[index - 1] if index > 0 else None
+    next_ch = chapters[index + 1] if index + 1 < len(chapters) else None
+    alternates = {
+        code: f"/{code}/{BOOKS[code]['slug']}/{BOOKS[code]['chapters'][index][0]}/"
+        for code in ("ru", "en", "fr", "es")
+    }
+    page = head(
+        lang=lang,
+        page_title=f"{ch['title']} — {meta['title']}",
+        description=f"{ch['title']}. {meta['description']}",
+        alternates=alternates,
+        og_type="article",
+        extra_class="chapter-page",
+    )
+    page += header(lang, book_href=book_url, back_label=ui["back_book"], current_index=index)
+    page += """
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+"""
+    page += f"""
+<main class="reader-wrap">
+  <article class="reader">
+    <header class="chapter-header">
+      <a class="chapter-book-link" href="{book_url}">{esc(meta["title"])}</a>
+      <p class="eyebrow">{esc(chapter_label(ch, lang)) if ch["number"] is not None else esc(ui["book"])}</p>
+      <h1>{esc(ch["title"])}</h1>
+      <p class="chapter-meta">{reading_time(ch["words"], lang)}</p>
+    </header>
+    <div class="reader-controls" aria-label="{esc(ui["controls"])}">
+      <button type="button" data-action="font-down"><span aria-hidden="true">A−</span><span class="sr-only">{esc(ui["font_down"])}</span></button>
+      <button type="button" data-action="font-up"><span aria-hidden="true">A+</span><span class="sr-only">{esc(ui["font_up"])}</span></button>
+      <button type="button" data-action="theme"><span aria-hidden="true">◐</span><span class="sr-only">{esc(ui["theme"])}</span></button>
+    </div>
+    <div class="prose">
+      {''.join(render_chapter_paragraphs(ch))}
+    </div>
+    <nav class="chapter-nav" aria-label="Chapter navigation">
+"""
+    if prev_ch:
+        page += f'<a class="chapter-nav-link prev" href="{book_url}{prev_ch["slug"]}/"><span>{esc(ui["prev"])}</span><strong>{esc(prev_ch["title"])}</strong></a>'
+    else:
+        page += f'<a class="chapter-nav-link prev" href="{book_url}"><span>{esc(ui["back_book"])}</span><strong>{esc(ui["contents"])}</strong></a>'
+    if next_ch:
+        page += f'<a class="chapter-nav-link next" href="{book_url}{next_ch["slug"]}/"><span>{esc(ui["next"])}</span><strong>{esc(next_ch["title"])}</strong></a>'
+    else:
+        page += f'<a class="chapter-nav-link next" href="{book_url}"><span>{esc(ui["end"])}</span><strong>{esc(ui["end_note"])}</strong></a>'
+    page += """
+    </nav>
+  </article>
+</main>
+"""
+    if not next_ch:
+        page += f"""
+<section class="book-end-card">
+  <span class="end-star" aria-hidden="true">✦</span>
+  <p class="eyebrow">{esc(ui["end"])}</p>
+  <h2>{esc(ui["end_note"])}</h2>
+  <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>
+</section>
+"""
+    page += f'<script src="/assets/site.js?v={asset_version(SITE / "assets" / "site.js")}"></script>\n'
+    page += footer(lang)
+    return page
+
+
+def render_chapter_paragraphs(ch: dict) -> list[str]:
+    out = []
+    for i, para in enumerate(ch["html"]):
+        if para.startswith("<figure"):
+            out.append(para)
+            continue
+        cls = []
+        text = re.sub(r"<[^>]+>", "", para)
+        if text.startswith(("—", "–", "“", "«")):
+            cls.append("dialogue")
+        if i == 0 and not text.startswith(("—", "–", "“", "«")):
+            cls.append("dropcap")
+        if cls:
+            out.append(f'<p class="{" ".join(cls)}">{para}</p>')
+        else:
+            out.append(f"<p>{para}</p>")
+    return out
+
+
+def render_spanish_redirect() -> str:
+    return """<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="0; url=/es/libro-1/">
+  <link rel="canonical" href="/es/libro-1/">
+  <title>Español — Cuentos de Molodói Tud</title>
+</head>
+<body>
+  <p><a href="/es/libro-1/">Ir al libro en español</a></p>
+</body>
+</html>
+"""
+
+
+def write_page(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+def main() -> None:
+    SITE.mkdir(exist_ok=True)
+    all_chapters = {lang: extract_book(lang) for lang in BOOKS}
+
+    write_page(SITE / "index.html", render_home())
+    for lang, chapters in all_chapters.items():
+        book_slug = BOOKS[lang]["slug"]
+        book_dir = SITE / lang / book_slug
+        write_page(book_dir / "index.html", render_book(lang, chapters))
+        for index, ch in enumerate(chapters):
+            write_page(book_dir / ch["slug"] / "index.html", render_chapter(lang, chapters, index))
+    write_page(SITE / "es" / "index.html", render_spanish_redirect())
+
+    print("Built site:")
+    for lang, chapters in all_chapters.items():
+        total = sum(ch["words"] for ch in chapters)
+        print(f"  {lang}: {len(chapters)} sections, {total} words")
+    print(f"  output: {SITE}")
+
+
+if __name__ == "__main__":
+    main()

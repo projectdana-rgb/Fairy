@@ -15,10 +15,14 @@
 Из корня проекта:
 
 ```bash
-python3 -m http.server 4173 --directory site
+mkdir -p /tmp/fairy-preview
+ln -sfn "$PWD/site" /tmp/fairy-preview/Fairy
+python3 -m http.server 4173 --directory /tmp/fairy-preview
 ```
 
-Затем открыть `http://localhost:4173/`.
+Затем открыть `http://localhost:4173/Fairy/`.
+
+Сайт собирается с базовым путём `/Fairy`, потому что GitHub Pages для репозитория `Fairy` публикует его по адресу `https://projectdana-rgb.github.io/Fairy/`. Для просмотра из корня можно пересобрать с `SITE_BASE= python3 tools/build_site.py`.
 
 ## Сборка
 

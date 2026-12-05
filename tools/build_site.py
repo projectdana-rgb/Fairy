@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 import zipfile
 from pathlib import Path
@@ -16,6 +17,7 @@ from xml.etree import ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / "site"
+SITE_BASE = os.environ.get("SITE_BASE", "/Fairy").rstrip("/")
 DOCX = {
     "ru": Path.home() / "Downloads" / "Макет на печать (1).docx",
     "en": Path.home() / "Downloads" / "English Version.docx",
@@ -988,6 +990,12 @@ def render_spanish_redirect() -> str:
 
 
 def write_page(path: Path, content: str) -> None:
+    if SITE_BASE:
+        content = content.replace('href="/', f'href="{SITE_BASE}/')
+        content = content.replace('src="/', f'src="{SITE_BASE}/')
+        content = content.replace('srcset="/', f'srcset="{SITE_BASE}/')
+        content = content.replace('content="/assets/', f'content="{SITE_BASE}/assets/')
+        content = content.replace('url=/', f'url={SITE_BASE}/')
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 

@@ -16,14 +16,18 @@
 Из корня проекта:
 
 ```bash
-python3 -m http.server 4173 --directory site
+mkdir -p /tmp/fairy-preview
+ln -sfn "$PWD/site" /tmp/fairy-preview/Fairy
+python3 -m http.server 4173 --directory /tmp/fairy-preview
 ```
 
 Затем открыть:
 
 ```text
-http://localhost:4173/
+http://localhost:4173/Fairy/
 ```
+
+Сайт собирается с базовым путём `/Fairy`, потому что GitHub Pages для репозитория `Fairy` публикует его по адресу `https://projectdana-rgb.github.io/Fairy/`. Если нужен просмотр из корня, пересобери с пустым базовым путём: `SITE_BASE= python3 tools/build_site.py`.
 
 Просто открыть `site/index.html` двойным щелчком не получится: ссылки в сайте начинаются с `/`, как на настоящем хостинге.
 

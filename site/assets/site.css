@@ -754,6 +754,13 @@ a {
   margin-bottom: 0.9em;
 }
 
+.prose p.verse {
+  margin: 1.3em 0;
+  text-align: center;
+  font-style: italic;
+  line-height: 1.7;
+}
+
 .prose p.dropcap::first-letter {
   float: left;
   padding: 0.08em 0.11em 0 0;
@@ -851,6 +858,10 @@ html[data-theme="paper"] .prose .illustration img {
   font-size: clamp(32px, 4.5vw, 48px);
   font-weight: 600;
   line-height: 1.04;
+}
+
+.book-end-card .button + .button {
+  margin-left: 10px;
 }
 
 /* ---------- simple page ---------- */

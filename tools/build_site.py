@@ -48,7 +48,7 @@ UI = {
         "prev": "Предыдущая глава",
         "next": "Следующая глава",
         "end": "Конец первой книги",
-        "end_note": "Вторая книга — скоро.",
+        "end_note": "Продолжение — «Весна в Молодом Туде».",
         "minutes": "мин чтения",
         "chapter": "Глава",
         "chapters": "глав",
@@ -81,7 +81,7 @@ UI = {
         "prev": "Previous chapter",
         "next": "Next chapter",
         "end": "The end of the first book",
-        "end_note": "The second book is coming soon.",
+        "end_note": "The story continues in “Spring in Molodoy Tud”.",
         "minutes": "min read",
         "chapter": "Chapter",
         "chapters": "chapters",
@@ -250,6 +250,65 @@ BOOKS = {
         ],
     },
 }
+
+# The second book is assembled from the chapter texts in chapters/ and kept in
+# tools/spring/ so the site can be rebuilt without the working DOCX files.
+SPRING = {
+    "ru": {
+        "slug": "vesna-v-molodom-tude",
+        "title": "Весна в Молодом Туде",
+        "kicker": "Книга вторая",
+        "description": (
+            "Вторая книга серии: мартовская капель и первая рыбалка, пробуждение "
+            "медведя, большая вода и майская гроза. Весна в Молодом Туде — это "
+            "время, когда река возвращается в свои берега, а друзья — друг к другу."
+        ),
+        "cover": "cover-spring-1085.jpg",
+        "cover_small": "cover-spring-800.jpg",
+        "cover_micro": "cover-spring-480.jpg",
+        "cover_alt": (
+            "Обложка книги «Весна в Молодом Туде»: выдрики на мостках у Тудовки, "
+            "кораблики из коры и одуванчики"
+        ),
+        "end": "Конец второй книги",
+        "end_note": "А дальше будет лето.",
+        "chapters": [
+            ("kapel", "Капель", "01-kapel.txt", ["09-1.jpg", "09-2.jpg"]),
+            ("probuzhdenie-medvedya", "Пробуждение медведя", "02-probuzhdenie-medvedya.txt", ["10-1.jpg"]),
+            ("bolshaya-voda", "Большая вода", "03-bolshaya-voda.txt", ["11-1.jpg", "11-2.jpg"]),
+            ("mayskaya-groza", "Майская гроза", "04-mayskaya-groza.txt", ["12-1.jpg", "12-2.jpg"]),
+        ],
+    },
+    "en": {
+        "slug": "spring-in-molodoy-tud",
+        "title": "Spring in Molodoy Tud",
+        "kicker": "Book Two",
+        "description": (
+            "The second book of the series: the March thaw and the first fishing trip, "
+            "the waking of the Bear, the great water and the May storm. Spring in "
+            "Molodoy Tud is the time when the river returns to its banks, and friends "
+            "return to one another."
+        ),
+        "cover": "cover-spring-en-1085.jpg",
+        "cover_small": "cover-spring-en-800.jpg",
+        "cover_micro": "cover-spring-en-480.jpg",
+        "cover_alt": (
+            "Cover of the book “Spring in Molodoy Tud”: young otters on the landing "
+            "stage by the Tudovka, bark boats and dandelions"
+        ),
+        "end": "The end of the second book",
+        "end_note": "And summer will come next.",
+        "chapters": [
+            ("the-drip-of-spring", "The Drip of Spring", "01-kapel.txt", ["09-1.jpg", "09-2.jpg"]),
+            ("the-bears-awakening", "The Bear’s Awakening", "02-probuzhdenie-medvedya.txt", ["10-1.jpg"]),
+            ("the-great-water", "The Great Water", "03-bolshaya-voda.txt", ["11-1.jpg", "11-2.jpg"]),
+            ("the-may-storm", "The May Storm", "04-mayskaya-groza.txt", ["12-1.jpg", "12-2.jpg"]),
+        ],
+    },
+}
+
+SPRING_DIR = ROOT / "tools" / "spring"
+SPRING_ASSETS = "spring"
 
 LANG_ORDER = ["ru", "en", "fr", "es"]
 LANG_LABELS = {
@@ -612,14 +671,19 @@ def jpeg_size(path: Path) -> tuple[int, int] | None:
     return None
 
 
-def illustration_html(lang: str, image: str, chapter_title: str) -> str:
-    path = ILLUSTRATION_DIR / image
+def illustration_html(
+    lang: str,
+    image: str,
+    chapter_title: str,
+    subdir: str = "illustrations",
+) -> str:
+    path = ILLUSTRATION_DIR.parent / subdir / image
     size = jpeg_size(path)
     dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
     alt = ILLUSTRATION_ALT[lang].format(title=chapter_title)
     return (
         f'<figure class="illustration">'
-        f'<img src="/assets/illustrations/{image}"{dims} alt="{esc(alt)}" '
+        f'<img src="/assets/{subdir}/{image}"{dims} alt="{esc(alt)}" '
         f'loading="lazy" decoding="async">'
         f'</figure>'
     )
@@ -779,8 +843,8 @@ def render_home() -> str:
 
   <section class="series-section">
     <div class="section-heading">
-      <p class="eyebrow">{esc(ui["books"])}</p>
-      <h2>Первая книга серии</h2>
+      <p class="eyebrow">{esc(ui["series"])}</p>
+      <h2>Книги серии</h2>
     </div>
     <div class="book-cards">
       <a class="book-card" href="/ru/kniga-1/">
@@ -791,13 +855,14 @@ def render_home() -> str:
         </span>
         <span class="book-card-arrow" aria-hidden="true">→</span>
       </a>
-      <div class="book-card is-muted">
+      <a class="book-card" href="/ru/vesna-v-molodom-tude/">
         <span class="book-card-number">02</span>
         <span class="book-card-body">
-          <span class="book-card-title">Вторая книга</span>
-          <span class="book-card-meta">{esc(ui["coming_soon"])}</span>
+          <span class="book-card-title">Весна в Молодом Туде</span>
+          <span class="book-card-meta">Русский · English · Français и Español готовятся</span>
         </span>
-      </div>
+        <span class="book-card-arrow" aria-hidden="true">→</span>
+      </a>
     </div>
   </section>
 </main>
@@ -940,12 +1005,18 @@ def render_chapter(lang: str, chapters: list[dict], index: int) -> str:
 </main>
 """
     if not next_ch:
+        continuation = ""
+        if lang in SPRING:
+            continuation = (
+                f'\n  <a class="button button-ghost" href="/{lang}/{SPRING[lang]["slug"]}/">'
+                f'{esc(SPRING[lang]["title"])}</a>'
+            )
         page += f"""
 <section class="book-end-card">
   <span class="end-star" aria-hidden="true">✦</span>
   <p class="eyebrow">{esc(ui["end"])}</p>
   <h2>{esc(ui["end_note"])}</h2>
-  <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>
+  <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>{continuation}
 </section>
 """
     page += f'<script src="/assets/site.js?v={asset_version(SITE / "assets" / "site.js")}"></script>\n'
@@ -956,7 +1027,7 @@ def render_chapter(lang: str, chapters: list[dict], index: int) -> str:
 def render_chapter_paragraphs(ch: dict) -> list[str]:
     out = []
     for i, para in enumerate(ch["html"]):
-        if para.startswith("<figure"):
+        if para.startswith("<figure") or para.startswith('<p class="verse"'):
             out.append(para)
             continue
         cls = []
@@ -970,6 +1041,268 @@ def render_chapter_paragraphs(ch: dict) -> list[str]:
         else:
             out.append(f"<p>{para}</p>")
     return out
+
+
+def ru_glava(n: int) -> str:
+    n10, n100 = n % 10, n % 100
+    if n10 == 1 and n100 != 11:
+        return "глава"
+    if 2 <= n10 <= 4 and not 12 <= n100 <= 14:
+        return "главы"
+    return "глав"
+
+
+def extract_spring(lang: str) -> list[dict]:
+    meta = SPRING[lang]
+    chapters = []
+    for slug, title, source, images in meta["chapters"]:
+        raw = (SPRING_DIR / lang / source).read_text(encoding="utf-8")
+        blocks: list = []
+        verse: list[str] = []
+        for line in raw.splitlines():
+            line = line.strip()
+            if not line:
+                if verse:
+                    blocks.append(verse)
+                    verse = []
+                continue
+            if line.startswith("|"):
+                verse.append(line[1:].strip())
+                continue
+            if verse:
+                blocks.append(verse)
+                verse = []
+            blocks.append(line)
+        if verse:
+            blocks.append(verse)
+
+        html_blocks = []
+        for block in blocks:
+            if isinstance(block, list):
+                poetry = "<br>".join(inline_html(line) for line in block)
+                html_blocks.append(f'<p class="verse">{poetry}</p>')
+            else:
+                html_blocks.append(inline_html(block))
+
+        with_images = []
+        first_anchor = 0
+        for i, block in enumerate(html_blocks):
+            plain_len = len(re.sub(r"<[^>]+>", "", block))
+            if plain_len >= 200:
+                first_anchor = i
+                break
+        for i, block in enumerate(html_blocks):
+            with_images.append(block)
+            if i == first_anchor and images:
+                with_images.append(illustration_html(lang, images[0], title, SPRING_ASSETS))
+        if len(images) > 1:
+            with_images.append(illustration_html(lang, images[1], title, SPRING_ASSETS))
+
+        words_text = " ".join(
+            " ".join(block) if isinstance(block, list) else block for block in blocks
+        )
+        words = re.findall(r"[0-9A-Za-zÀ-ÖØ-öø-ÿĀ-žА-Яа-яЁё]+", words_text)
+        chapters.append({
+            "slug": slug,
+            "title": title,
+            "html": with_images,
+            "words": len(words),
+        })
+    return chapters
+
+
+def spring_cover_html(meta: dict) -> str:
+    return (
+        f'<picture>\n'
+        f'        <source media="(max-width: 640px)" '
+        f'srcset="/assets/{SPRING_ASSETS}/{meta["cover_micro"]}">\n'
+        f'        <source media="(max-width: 1000px)" '
+        f'srcset="/assets/{SPRING_ASSETS}/{meta["cover_small"]}">\n'
+        f'        <img src="/assets/{SPRING_ASSETS}/{meta["cover"]}" '
+        f'width="1085" height="1449" alt="{esc(meta["cover_alt"])}">\n'
+        f'      </picture>'
+    )
+
+
+def language_switch_spring(lang: str) -> str:
+    bits = []
+    for code in LANG_ORDER:
+        label, short, _ = LANG_LABELS[code]
+        if code in SPRING:
+            href = f'/{code}/{SPRING[code]["slug"]}/'
+            active = " is-active" if code == lang else ""
+            bits.append(
+                f'<a class="lang-pill{active}" href="{href}" hreflang="{code}" lang="{code}" '
+                f'title="{esc(SPRING[code]["title"])}">{short}'
+                f'<span class="sr-only"> {esc(label)}</span></a>'
+            )
+        else:
+            bits.append(
+                f'<span class="lang-pill is-disabled" lang="{code}" '
+                f'title="{esc(label)} — {esc(UI[lang]["coming_soon"])}">{short}'
+                f'<span class="sr-only"> {esc(label)}</span></span>'
+            )
+    return (
+        f'<nav class="lang-switch" aria-label="{esc(UI[lang]["language"])}">'
+        + "".join(bits)
+        + "</nav>"
+    )
+
+
+def header_spring(lang: str, *, book_href: str, back_label: str) -> str:
+    ui = UI[lang]
+    return f"""<header class="topbar">
+  <a class="brand" href="/" aria-label="{esc(ui["series"])} — {esc(ui["home"])}">
+    <span class="brand-mark" aria-hidden="true">✦</span>
+    <span class="brand-text">{esc(ui["series"])}</span>
+  </a>
+  <div class="topbar-actions">
+    <a class="topbar-link" href="{book_href}">{esc(back_label)}</a>
+    {language_switch_spring(lang)}
+  </div>
+</header>
+"""
+
+
+def spring_alternates(index: int | None = None) -> dict[str, str]:
+    out = {}
+    for code, meta in SPRING.items():
+        suffix = "" if index is None else f'{meta["chapters"][index][0]}/'
+        out[code] = f"/{code}/{meta['slug']}/{suffix}"
+    return out
+
+
+def render_spring_book(lang: str, chapters: list[dict]) -> str:
+    ui = UI[lang]
+    meta = SPRING[lang]
+    book_url = f"/{lang}/{meta['slug']}/"
+    first = chapters[0]
+    count_label = ru_glava(len(chapters)) if lang == "ru" else ui["chapters"]
+    toc = []
+    for ch in chapters:
+        toc.append(
+            f'<li>'
+            f'<a class="toc-item" href="{book_url}{ch["slug"]}/">'
+            f'<span class="toc-number">✦</span>'
+            f'<span class="toc-body"><span class="toc-title">{esc(ch["title"])}</span>'
+            f'<span class="toc-meta">{esc(meta["kicker"])} · {reading_time(ch["words"], lang)}</span></span>'
+            f'<span class="toc-arrow" aria-hidden="true">→</span>'
+            f'</a></li>'
+        )
+    page = head(
+        lang=lang,
+        page_title=f"{meta['title']} — {ui['series']}",
+        description=meta["description"],
+        alternates=spring_alternates(),
+        og_type="book",
+        extra_class="book-page",
+    )
+    page += header_spring(lang, book_href="/", back_label=ui["back_home"])
+    page += f"""
+<main class="book-wrap">
+  <section class="book-hero">
+    <div class="book-cover">
+      {spring_cover_html(meta)}
+    </div>
+    <div class="book-intro">
+      <p class="eyebrow">{esc(ui["series"])}</p>
+      <p class="book-kicker">{esc(meta["kicker"])}</p>
+      <h1>{esc(meta["title"])}</h1>
+      <p class="lead">{esc(meta["description"])}</p>
+      <div class="book-actions">
+        <a class="button button-primary" href="{book_url}{first['slug']}/">{esc(ui["start"])}</a>
+        <a class="button button-ghost" href="#contents">{esc(ui["contents"])}</a>
+      </div>
+      <div class="book-facts">
+        <span>{len(chapters)} {esc(count_label)}</span>
+        <span>·</span>
+        <span>{reading_time(sum(ch['words'] for ch in chapters), lang)}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="contents-section" id="contents">
+    <div class="section-heading">
+      <p class="eyebrow">{esc(meta["kicker"])}</p>
+      <h2>{esc(ui["contents"])}</h2>
+    </div>
+    <ol class="toc">
+      {''.join(toc)}
+    </ol>
+  </section>
+
+  <section class="end-note">
+    <span class="end-star" aria-hidden="true">✦</span>
+    <p>{esc(meta["end"])}. {esc(meta["end_note"])}</p>
+  </section>
+</main>
+{footer(lang)}"""
+    return page
+
+
+def render_spring_chapter(lang: str, chapters: list[dict], index: int) -> str:
+    ui = UI[lang]
+    meta = SPRING[lang]
+    ch = chapters[index]
+    book_url = f"/{lang}/{meta['slug']}/"
+    prev_ch = chapters[index - 1] if index > 0 else None
+    next_ch = chapters[index + 1] if index + 1 < len(chapters) else None
+    page = head(
+        lang=lang,
+        page_title=f"{ch['title']} — {meta['title']}",
+        description=f"{ch['title']}. {meta['description']}",
+        alternates=spring_alternates(index),
+        og_type="article",
+        extra_class="chapter-page",
+    )
+    page += header_spring(lang, book_href=book_url, back_label=ui["back_book"])
+    page += """
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+"""
+    page += f"""
+<main class="reader-wrap">
+  <article class="reader">
+    <header class="chapter-header">
+      <a class="chapter-book-link" href="{book_url}">{esc(meta["title"])}</a>
+      <p class="eyebrow">{esc(meta["kicker"])}</p>
+      <h1>{esc(ch["title"])}</h1>
+      <p class="chapter-meta">{reading_time(ch["words"], lang)}</p>
+    </header>
+    <div class="reader-controls" aria-label="{esc(ui["controls"])}">
+      <button type="button" data-action="font-down"><span aria-hidden="true">A−</span><span class="sr-only">{esc(ui["font_down"])}</span></button>
+      <button type="button" data-action="font-up"><span aria-hidden="true">A+</span><span class="sr-only">{esc(ui["font_up"])}</span></button>
+      <button type="button" data-action="theme"><span aria-hidden="true">◐</span><span class="sr-only">{esc(ui["theme"])}</span></button>
+    </div>
+    <div class="prose">
+      {''.join(render_chapter_paragraphs(ch))}
+    </div>
+    <nav class="chapter-nav" aria-label="Chapter navigation">
+"""
+    if prev_ch:
+        page += f'<a class="chapter-nav-link prev" href="{book_url}{prev_ch["slug"]}/"><span>{esc(ui["prev"])}</span><strong>{esc(prev_ch["title"])}</strong></a>'
+    else:
+        page += f'<a class="chapter-nav-link prev" href="{book_url}"><span>{esc(ui["back_book"])}</span><strong>{esc(ui["contents"])}</strong></a>'
+    if next_ch:
+        page += f'<a class="chapter-nav-link next" href="{book_url}{next_ch["slug"]}/"><span>{esc(ui["next"])}</span><strong>{esc(next_ch["title"])}</strong></a>'
+    else:
+        page += f'<a class="chapter-nav-link next" href="{book_url}"><span>{esc(meta["end"])}</span><strong>{esc(meta["end_note"])}</strong></a>'
+    page += """
+    </nav>
+  </article>
+</main>
+"""
+    if not next_ch:
+        page += f"""
+<section class="book-end-card">
+  <span class="end-star" aria-hidden="true">✦</span>
+  <p class="eyebrow">{esc(meta["end"])}</p>
+  <h2>{esc(meta["end_note"])}</h2>
+  <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>
+</section>
+"""
+    page += f'<script src="/assets/site.js?v={asset_version(SITE / "assets" / "site.js")}"></script>\n'
+    page += footer(lang)
+    return page
 
 
 def render_spanish_redirect() -> str:
@@ -1003,6 +1336,7 @@ def write_page(path: Path, content: str) -> None:
 def main() -> None:
     SITE.mkdir(exist_ok=True)
     all_chapters = {lang: extract_book(lang) for lang in BOOKS}
+    spring_chapters = {lang: extract_spring(lang) for lang in SPRING}
 
     write_page(SITE / "index.html", render_home())
     for lang, chapters in all_chapters.items():
@@ -1011,12 +1345,20 @@ def main() -> None:
         write_page(book_dir / "index.html", render_book(lang, chapters))
         for index, ch in enumerate(chapters):
             write_page(book_dir / ch["slug"] / "index.html", render_chapter(lang, chapters, index))
+    for lang, chapters in spring_chapters.items():
+        book_dir = SITE / lang / SPRING[lang]["slug"]
+        write_page(book_dir / "index.html", render_spring_book(lang, chapters))
+        for index, ch in enumerate(chapters):
+            write_page(book_dir / ch["slug"] / "index.html", render_spring_chapter(lang, chapters, index))
     write_page(SITE / "es" / "index.html", render_spanish_redirect())
 
     print("Built site:")
     for lang, chapters in all_chapters.items():
         total = sum(ch["words"] for ch in chapters)
         print(f"  {lang}: {len(chapters)} sections, {total} words")
+    for lang, chapters in spring_chapters.items():
+        total = sum(ch["words"] for ch in chapters)
+        print(f"  {lang} (spring): {len(chapters)} sections, {total} words")
     print(f"  output: {SITE}")
 
 

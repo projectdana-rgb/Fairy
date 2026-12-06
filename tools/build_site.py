@@ -289,9 +289,9 @@ SPRING = {
             "Molodoy Tud is the time when the river returns to its banks, and friends "
             "return to one another."
         ),
-        "cover": "cover-spring-en-1085.jpg",
-        "cover_small": "cover-spring-en-800.jpg",
-        "cover_micro": "cover-spring-en-480.jpg",
+        "cover": "cover-spring-1085.jpg",
+        "cover_small": "cover-spring-800.jpg",
+        "cover_micro": "cover-spring-480.jpg",
         "cover_alt": (
             "Cover of the book “Spring in Molodoy Tud”: young otters on the landing "
             "stage by the Tudovka, bark boats and dandelions"
@@ -798,72 +798,74 @@ def render_home() -> str:
     }
     page = head(
         lang=lang,
-        page_title="Сказки Молодого Туда — Как Новый год пришёл в Молодой Туд",
+        page_title="Сказки Молодого Туда — две книги о реке Тудовке",
         description=(
-            "Литературный сайт серии «Сказки Молодого Туда». Первая книга — "
-            "«Как Новый год пришёл в Молодой Туд» — на русском, английском, французском и испанском языках."
+            "Литературный сайт серии «Сказки Молодого Туда» Дианы Дин. Две книги: "
+            "«Как Новый год пришёл в Молодой Туд» и «Весна в Молодом Туде»."
         ),
         alternates=alternates,
         extra_class="home-page",
     )
-    cards = []
-    for code in LANG_ORDER:
-        label, short, title = LANG_LABELS[code]
-        meta = BOOKS[code]
-        cards.append(
-            f'<a class="language-card" href="/{code}/{meta["slug"]}/" hreflang="{code}" lang="{code}">'
-            f'<span class="language-code">{short}</span>'
-            f'<span class="language-name">{esc(label)}</span>'
-            f'<span class="language-title">{esc(title)}</span>'
-            f'<span class="language-arrow" aria-hidden="true">→</span>'
+    winter = BOOKS["ru"]
+    spring = SPRING["ru"]
+    tiles = [
+        {
+            "href": f"/ru/{winter['slug']}/",
+            "cover": "/assets/cover-800.jpg",
+            "cover_small": "/assets/cover-480.jpg",
+            "alt": (
+                "Обложка книги «Как Новый год пришёл в Молодой Туд»: "
+                "папа-выдра и Выдрик у окна, янтарный камешек, падающая звезда "
+                "и Ледяной медведь"
+            ),
+            "kicker": "Книга первая",
+            "title": winter["title"],
+            "lead": winter["description"],
+            "meta": "Русский · English · Français · Español",
+            "eager": True,
+        },
+        {
+            "href": f"/ru/{spring['slug']}/",
+            "cover": "/assets/spring/cover-spring-800.jpg",
+            "cover_small": "/assets/spring/cover-spring-480.jpg",
+            "alt": spring["cover_alt"],
+            "kicker": "Книга вторая",
+            "title": spring["title"],
+            "lead": spring["description"],
+            "meta": "Русский · English · Français и Español готовятся",
+            "eager": False,
+        },
+    ]
+    tiles_html = []
+    for t in tiles:
+        loading = 'loading="eager"' if t["eager"] else 'loading="lazy"'
+        tiles_html.append(
+            f'<a class="book-tile" href="{t["href"]}">'
+            f'<span class="book-tile-cover">'
+            f'<img src="{t["cover"]}" srcset="{t["cover_small"]} 480w, {t["cover"]} 800w" '
+            f'sizes="(max-width: 620px) 84vw, (max-width: 920px) 420px, 30vw" '
+            f'width="800" height="1000" alt="{esc(t["alt"])}" {loading} decoding="async">'
+            f'</span>'
+            f'<span class="book-tile-body">'
+            f'<span class="book-tile-kicker">{esc(t["kicker"])}</span>'
+            f'<h2 class="book-tile-title">{esc(t["title"])}</h2>'
+            f'<span class="book-tile-lead">{esc(t["lead"])}</span>'
+            f'<span class="book-tile-meta">{esc(t["meta"])}</span>'
+            f'<span class="book-tile-cta">Читать <span aria-hidden="true">→</span></span>'
+            f'</span>'
             f'</a>'
         )
     page += f"""
 <main>
-  <section class="hero">
-    <div class="cover-stage">
-      <div class="cover-glow" aria-hidden="true"></div>
-      <picture>
-        <source media="(max-width: 640px)" srcset="/assets/cover-800.jpg">
-        <source media="(max-width: 1000px)" srcset="/assets/cover-800.jpg">
-        <img class="cover-image" src="/assets/cover-1085.jpg" width="1085" height="1449"
-             alt="Обложка книги «Как Новый год пришёл в Молодой Туд»: папа-выдра и Выдрик у окна, янтарный камешек, падающая звезда и Ледяной медведь">
-      </picture>
-    </div>
-    <div class="hero-copy">
-      <p class="eyebrow">{esc(ui["series"])}</p>
-      <h1>Как Новый год<br>пришёл в Молодой Туд</h1>
-      <p class="book-line">{esc(ui["book"])} · {esc(ui["choose"])}</p>
-      <p class="lead">{esc(BOOKS["ru"]["description"])}</p>
-      <div class="language-grid">
-        {''.join(cards)}
-      </div>
-    </div>
+  <section class="home-hero">
+    <p class="eyebrow">Литературный сайт серии</p>
+    <h1>Сказки Молодого Туда</h1>
+    <p class="lead">Тёплые истории о реке Тудовке, о зверях, которые живут в домиках, и о смене времён года. Две книги — от первого снега до майской грозы.</p>
   </section>
 
-  <section class="series-section">
-    <div class="section-heading">
-      <p class="eyebrow">{esc(ui["series"])}</p>
-      <h2>Книги серии</h2>
-    </div>
-    <div class="book-cards">
-      <a class="book-card" href="/ru/kniga-1/">
-        <span class="book-card-number">01</span>
-        <span class="book-card-body">
-          <span class="book-card-title">Как Новый год пришёл в Молодой Туд</span>
-          <span class="book-card-meta">Русский · English · Français · Español</span>
-        </span>
-        <span class="book-card-arrow" aria-hidden="true">→</span>
-      </a>
-      <a class="book-card" href="/ru/vesna-v-molodom-tude/">
-        <span class="book-card-number">02</span>
-        <span class="book-card-body">
-          <span class="book-card-title">Весна в Молодом Туде</span>
-          <span class="book-card-meta">Русский · English · Français и Español готовятся</span>
-        </span>
-        <span class="book-card-arrow" aria-hidden="true">→</span>
-      </a>
-    </div>
+  <section class="books-spread" aria-label="Книги серии">
+    <p class="author-line">Диана Дин</p>
+    {''.join(tiles_html)}
   </section>
 </main>
 {footer(lang)}"""
@@ -1119,7 +1121,7 @@ def spring_cover_html(meta: dict) -> str:
         f'        <source media="(max-width: 1000px)" '
         f'srcset="/assets/{SPRING_ASSETS}/{meta["cover_small"]}">\n'
         f'        <img src="/assets/{SPRING_ASSETS}/{meta["cover"]}" '
-        f'width="1085" height="1449" alt="{esc(meta["cover_alt"])}">\n'
+        f'width="1085" height="1356" alt="{esc(meta["cover_alt"])}">\n'
         f'      </picture>'
     )
 
@@ -1329,6 +1331,7 @@ def write_page(path: Path, content: str) -> None:
         content = content.replace('srcset="/', f'srcset="{SITE_BASE}/')
         content = content.replace('content="/assets/', f'content="{SITE_BASE}/assets/')
         content = content.replace('url=/', f'url={SITE_BASE}/')
+        content = re.sub(r'(?<![\w/])/assets/', f'{SITE_BASE}/assets/', content)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content, encoding="utf-8")
 

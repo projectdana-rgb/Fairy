@@ -86,7 +86,7 @@ tools/spring/en/04-mayskaya-groza.txt
 «Лето в Молодом Туде» собирается из текстов в `tools/summer/ru/`:
 
 ```text
-tools/summer/ru/01-samyy-dlinnyy-den.txt
+tools/summer/ru/01-solntsye.txt
 tools/summer/ru/02-grybnaya-polyana.txt
 tools/summer/ru/03-medvezhya-paseka.txt
 tools/summer/ru/04-posledniy-den-leta.txt

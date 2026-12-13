@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Build the static reading site for «Сказки Молодого Туда».
 
-The book text is read directly from the DOCX files in ~/Downloads, cleaned of
-layout artefacts, split into chapters and rendered as static HTML.
+The first book is read from the DOCX files in ~/Downloads; the spring and
+summer books are read from the plain-text sources in tools/. The text is
+cleaned of layout artefacts, split into chapters and rendered as static HTML.
 """
 
 from __future__ import annotations
@@ -370,8 +371,65 @@ SPRING = {
     },
 }
 
+# The third book is assembled from the summer chapters in chapters/ and kept in
+# tools/summer/ so the site can be rebuilt without the working DOCX files.
+SUMMER = {
+    "ru": {
+        "slug": "leto-v-molodom-tude",
+        "title": "Лето в Молодом Туде",
+        "kicker": "Книга третья",
+        "description": (
+            "Третья книга серии: самый длинный день, грибная поляна, медвежья "
+            "пасека и последний день лета. Лето в Молодом Туде — это время, "
+            "когда лес звенит от света и тепла, а друзья собираются под старой "
+            "липой."
+        ),
+        "cover": "cover-summer-1085.jpg",
+        "cover_small": "cover-summer-800.jpg",
+        "cover_micro": "cover-summer-480.jpg",
+        "cover_width": 1085,
+        "cover_height": 1187,
+        "cover_alt": (
+            "Обложка книги «Лето в Молодом Туде»: Медведь играет на банджо "
+            "под старой липой, рядом Выдрик, Бобрик, Пуф, Энни и Мурка, "
+            "а на высоком берегу видна церковь"
+        ),
+        "end": "Конец третьей книги",
+        "end_note": "А дальше будет осень.",
+        "chapters": [
+            ("samyy-dlinnyy-den", "Самый длинный день", "01-samyy-dlinnyy-den.txt", ["13-1.jpg", "13-2.jpg"]),
+            ("ryzhaya-polyana", "Рыжая поляна", "02-ryzhaya-polyana.txt", ["14-1.jpg", "14-2.jpg"]),
+            ("medvezhya-paseka", "Медвежья пасека", "03-medvezhya-paseka.txt", ["15-1.jpg", "15-3.jpg"]),
+            ("posledniy-den-leta", "Последний день лета", "04-posledniy-den-leta.txt", ["16-1.jpg", "16-2.jpg"]),
+        ],
+    },
+}
+
+SUMMER_ILLUSTRATION_LAYOUT = {
+    "ru": {
+        "samyy-dlinnyy-den": [
+            ("13-1.jpg", "Из-за поворота дороги показалась Мурка"),
+            ("13-2.jpg", "К вечеру солнце опустилось ниже к лесу"),
+        ],
+        "ryzhaya-polyana": [
+            ("14-1.jpg", "Это следы кабана"),
+            ("14-2.jpg", "Сестрёнки лет девяти и десяти"),
+        ],
+        "medvezhya-paseka": [
+            ("15-1.jpg", "Видишь, как стараются?"),
+            ("15-3.jpg", "Соты во всех двадцати домиках светились"),
+        ],
+        "posledniy-den-leta": [
+            ("16-1.jpg", "Выдрик и Бобрик сидели на мостках"),
+            ("16-2.jpg", "Кукушка улыбнулась им, подхватила свои чемоданчики"),
+        ],
+    },
+}
+
 SPRING_DIR = ROOT / "tools" / "spring"
 SPRING_ASSETS = "spring"
+SUMMER_DIR = ROOT / "tools" / "summer"
+SUMMER_ASSETS = "summer"
 
 LANG_ORDER = ["ru", "en", "fr", "es"]
 LANG_LABELS = {
@@ -900,20 +958,21 @@ def render_home() -> str:
         "es": "/es/libro-1/",
     }
     annotation = (
-        "Серия сказок о Молодом Туде — это книга о временах года, где каждая глава "
+        "Серия сказок о Молодом Туде — это книги о временах года, где каждая глава "
         "открывает новый сезон: от уютных зимних вечеров до светлых летних ночей. "
         "Это тёплая история о маленьком выдрёнке и его лесных соседях, которая учит "
         "любить природу и ценить дружбу."
     )
     page = head(
         lang=lang,
-        page_title="Сказки Молодого Туда — две книги о реке Тудовке",
+        page_title="Сказки Молодого Туда — три книги о реке Тудовке",
         description=annotation,
         alternates=alternates,
         extra_class="home-page",
     )
     winter = BOOKS["ru"]
     spring = SPRING["ru"]
+    summer = SUMMER["ru"]
     tiles = [
         {
             "href": f"/ru/{winter['slug']}/",
@@ -939,6 +998,17 @@ def render_home() -> str:
             "title": spring["title"],
             "lead": spring["description"],
             "meta": "Русский · English · Français · Español",
+            "eager": False,
+        },
+        {
+            "href": f"/ru/{summer['slug']}/",
+            "cover": "/assets/summer/cover-summer-800.jpg",
+            "cover_small": "/assets/summer/cover-summer-480.jpg",
+            "alt": summer["cover_alt"],
+            "kicker": summer["kicker"],
+            "title": summer["title"],
+            "lead": summer["description"],
+            "meta": "Русский",
             "eager": False,
         },
     ]
@@ -1162,11 +1232,16 @@ def ru_glava(n: int) -> str:
     return "глав"
 
 
-def extract_spring(lang: str) -> list[dict]:
-    meta = SPRING[lang]
+def extract_text_book(
+    lang: str,
+    meta: dict,
+    source_dir: Path,
+    assets_subdir: str,
+    illustration_layout: dict[str, list[tuple[str, str]]] | None = None,
+) -> list[dict]:
     chapters = []
     for slug, title, source, images in meta["chapters"]:
-        raw = (SPRING_DIR / lang / source).read_text(encoding="utf-8")
+        raw = (source_dir / lang / source).read_text(encoding="utf-8")
         blocks: list = []
         verse: list[str] = []
         for line in raw.splitlines():
@@ -1195,18 +1270,42 @@ def extract_spring(lang: str) -> list[dict]:
                 html_blocks.append(inline_html(block))
 
         with_images = []
-        first_anchor = 0
-        for i, block in enumerate(html_blocks):
-            plain_len = len(re.sub(r"<[^>]+>", "", block))
-            if plain_len >= 200:
-                first_anchor = i
-                break
-        for i, block in enumerate(html_blocks):
-            with_images.append(block)
-            if i == first_anchor and images:
-                with_images.append(illustration_html(lang, images[0], title, SPRING_ASSETS))
-        if len(images) > 1:
-            with_images.append(illustration_html(lang, images[1], title, SPRING_ASSETS))
+        if illustration_layout:
+            insert_after: dict[int, list[str]] = {}
+            for image, anchor in illustration_layout.get(slug, []):
+                found = None
+                for i, block in enumerate(html_blocks):
+                    if anchor in re.sub(r"<[^>]+>", "", block):
+                        found = i
+                        break
+                if found is None:
+                    raise SystemExit(
+                        f"{lang}/{slug}: illustration anchor not found: {anchor!r}"
+                    )
+                insert_after.setdefault(found, []).append(image)
+            for i, block in enumerate(html_blocks):
+                with_images.append(block)
+                for image in insert_after.get(i, []):
+                    with_images.append(
+                        illustration_html(lang, image, title, assets_subdir)
+                    )
+        else:
+            first_anchor = 0
+            for i, block in enumerate(html_blocks):
+                plain_len = len(re.sub(r"<[^>]+>", "", block))
+                if plain_len >= 200:
+                    first_anchor = i
+                    break
+            for i, block in enumerate(html_blocks):
+                with_images.append(block)
+                if i == first_anchor and images:
+                    with_images.append(
+                        illustration_html(lang, images[0], title, assets_subdir)
+                    )
+            if len(images) > 1:
+                with_images.append(
+                    illustration_html(lang, images[1], title, assets_subdir)
+                )
 
         words_text = " ".join(
             " ".join(block) if isinstance(block, list) else block for block in blocks
@@ -1221,6 +1320,20 @@ def extract_spring(lang: str) -> list[dict]:
     return chapters
 
 
+def extract_spring(lang: str) -> list[dict]:
+    return extract_text_book(lang, SPRING[lang], SPRING_DIR, SPRING_ASSETS)
+
+
+def extract_summer(lang: str) -> list[dict]:
+    return extract_text_book(
+        lang,
+        SUMMER[lang],
+        SUMMER_DIR,
+        SUMMER_ASSETS,
+        SUMMER_ILLUSTRATION_LAYOUT.get(lang, {}),
+    )
+
+
 def spring_cover_html(meta: dict) -> str:
     return (
         f'<picture>\n'
@@ -1230,6 +1343,20 @@ def spring_cover_html(meta: dict) -> str:
         f'srcset="/assets/{SPRING_ASSETS}/{meta["cover_small"]}">\n'
         f'        <img src="/assets/{SPRING_ASSETS}/{meta["cover"]}" '
         f'width="1085" height="1356" alt="{esc(meta["cover_alt"])}">\n'
+        f'      </picture>'
+    )
+
+
+def summer_cover_html(meta: dict) -> str:
+    return (
+        f'<picture>\n'
+        f'        <source media="(max-width: 640px)" '
+        f'srcset="/assets/{SUMMER_ASSETS}/{meta["cover_micro"]}">\n'
+        f'        <source media="(max-width: 1000px)" '
+        f'srcset="/assets/{SUMMER_ASSETS}/{meta["cover_small"]}">\n'
+        f'        <img src="/assets/{SUMMER_ASSETS}/{meta["cover"]}" '
+        f'width="{meta["cover_width"]}" height="{meta["cover_height"]}" '
+        f'alt="{esc(meta["cover_alt"])}">\n'
         f'      </picture>'
     )
 
@@ -1277,6 +1404,54 @@ def header_spring(lang: str, *, book_href: str, back_label: str) -> str:
 def spring_alternates(index: int | None = None) -> dict[str, str]:
     out = {}
     for code, meta in SPRING.items():
+        suffix = "" if index is None else f'{meta["chapters"][index][0]}/'
+        out[code] = f"/{code}/{meta['slug']}/{suffix}"
+    return out
+
+
+def language_switch_summer(lang: str) -> str:
+    bits = []
+    for code in LANG_ORDER:
+        label, short, _ = LANG_LABELS[code]
+        if code in SUMMER:
+            href = f'/{code}/{SUMMER[code]["slug"]}/'
+            active = " is-active" if code == lang else ""
+            bits.append(
+                f'<a class="lang-pill{active}" href="{href}" hreflang="{code}" lang="{code}" '
+                f'title="{esc(SUMMER[code]["title"])}">{short}'
+                f'<span class="sr-only"> {esc(label)}</span></a>'
+            )
+        else:
+            bits.append(
+                f'<span class="lang-pill is-disabled" lang="{code}" '
+                f'title="{esc(label)} — {esc(UI[lang]["coming_soon"])}">{short}'
+                f'<span class="sr-only"> {esc(label)}</span></span>'
+            )
+    return (
+        f'<nav class="lang-switch" aria-label="{esc(UI[lang]["language"])}">'
+        + "".join(bits)
+        + "</nav>"
+    )
+
+
+def header_summer(lang: str, *, book_href: str, back_label: str) -> str:
+    ui = UI[lang]
+    return f"""<header class="topbar">
+  <a class="brand" href="/" aria-label="{esc(ui["series"])} — {esc(ui["home"])}">
+    <span class="brand-mark" aria-hidden="true">✦</span>
+    <span class="brand-text">{esc(ui["series"])}</span>
+  </a>
+  <div class="topbar-actions">
+    <a class="topbar-link" href="{book_href}">{esc(back_label)}</a>
+    {language_switch_summer(lang)}
+  </div>
+</header>
+"""
+
+
+def summer_alternates(index: int | None = None) -> dict[str, str]:
+    out = {}
+    for code, meta in SUMMER.items():
         suffix = "" if index is None else f'{meta["chapters"][index][0]}/'
         out[code] = f"/{code}/{meta['slug']}/{suffix}"
     return out
@@ -1403,6 +1578,148 @@ def render_spring_chapter(lang: str, chapters: list[dict], index: int) -> str:
 </main>
 """
     if not next_ch:
+        continuation = ""
+        if lang in SUMMER:
+            continuation = (
+                f'<a class="button button-ghost" href="/{lang}/{SUMMER[lang]["slug"]}/">'
+                f'{esc(SUMMER[lang]["title"])}</a>'
+            )
+        page += f"""
+<section class="book-end-card">
+  <span class="end-star" aria-hidden="true">✦</span>
+  <p class="eyebrow">{esc(meta["end"])}</p>
+  <h2>{esc(meta["end_note"])}</h2>
+  <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>
+  {buy_button(lang)}
+  {continuation}
+</section>
+"""
+    page += f'<script src="/assets/site.js?v={asset_version(SITE / "assets" / "site.js")}"></script>\n'
+    page += footer(lang)
+    return page
+
+
+def render_summer_book(lang: str, chapters: list[dict]) -> str:
+    ui = UI[lang]
+    meta = SUMMER[lang]
+    book_url = f"/{lang}/{meta['slug']}/"
+    first = chapters[0]
+    count_label = ru_glava(len(chapters)) if lang == "ru" else ui["chapters"]
+    toc = []
+    for ch in chapters:
+        toc.append(
+            f'<li>'
+            f'<a class="toc-item" href="{book_url}{ch["slug"]}/">'
+            f'<span class="toc-number">✦</span>'
+            f'<span class="toc-body"><span class="toc-title">{esc(ch["title"])}</span>'
+            f'<span class="toc-meta">{esc(meta["kicker"])} · {reading_time(ch["words"], lang)}</span></span>'
+            f'<span class="toc-arrow" aria-hidden="true">→</span>'
+            f'</a></li>'
+        )
+    page = head(
+        lang=lang,
+        page_title=f"{meta['title']} — {ui['series']}",
+        description=meta["description"],
+        alternates=summer_alternates(),
+        og_type="book",
+        extra_class="book-page",
+    )
+    page += header_summer(lang, book_href="/", back_label=ui["back_home"])
+    page += f"""
+<main class="book-wrap">
+  <section class="book-hero">
+    <div class="book-cover">
+      {summer_cover_html(meta)}
+    </div>
+    <div class="book-intro">
+      <p class="eyebrow">{esc(ui["series"])}</p>
+      <p class="book-kicker">{esc(meta["kicker"])}</p>
+      <h1>{esc(meta["title"])}</h1>
+      <p class="lead">{esc(meta["description"])}</p>
+      <div class="book-actions">
+        <a class="button button-primary" href="{book_url}{first['slug']}/">{esc(ui["start"])}</a>
+        <a class="button button-ghost" href="#contents">{esc(ui["contents"])}</a>
+        {buy_button(lang)}
+      </div>
+      <div class="book-facts">
+        <span>{len(chapters)} {esc(count_label)}</span>
+        <span>·</span>
+        <span>{reading_time(sum(ch['words'] for ch in chapters), lang)}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="contents-section" id="contents">
+    <div class="section-heading">
+      <p class="eyebrow">{esc(meta["kicker"])}</p>
+      <h2>{esc(ui["contents"])}</h2>
+    </div>
+    <ol class="toc">
+      {''.join(toc)}
+    </ol>
+  </section>
+
+  <section class="end-note">
+    <span class="end-star" aria-hidden="true">✦</span>
+    <p>{esc(meta["end"])}. {esc(meta["end_note"])}</p>
+  </section>
+</main>
+{footer(lang)}"""
+    return page
+
+
+def render_summer_chapter(lang: str, chapters: list[dict], index: int) -> str:
+    ui = UI[lang]
+    meta = SUMMER[lang]
+    ch = chapters[index]
+    book_url = f"/{lang}/{meta['slug']}/"
+    prev_ch = chapters[index - 1] if index > 0 else None
+    next_ch = chapters[index + 1] if index + 1 < len(chapters) else None
+    page = head(
+        lang=lang,
+        page_title=f"{ch['title']} — {meta['title']}",
+        description=f"{ch['title']}. {meta['description']}",
+        alternates=summer_alternates(index),
+        og_type="article",
+        extra_class="chapter-page",
+    )
+    page += header_summer(lang, book_href=book_url, back_label=ui["back_book"])
+    page += """
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+"""
+    page += f"""
+<main class="reader-wrap">
+  <article class="reader">
+    <header class="chapter-header">
+      <a class="chapter-book-link" href="{book_url}">{esc(meta["title"])}</a>
+      <p class="eyebrow">{esc(meta["kicker"])}</p>
+      <h1>{esc(ch["title"])}</h1>
+      <p class="chapter-meta">{reading_time(ch["words"], lang)}</p>
+    </header>
+    <div class="reader-controls" aria-label="{esc(ui["controls"])}">
+      <button type="button" data-action="font-down"><span aria-hidden="true">A−</span><span class="sr-only">{esc(ui["font_down"])}</span></button>
+      <button type="button" data-action="font-up"><span aria-hidden="true">A+</span><span class="sr-only">{esc(ui["font_up"])}</span></button>
+      <button type="button" data-action="theme"><span aria-hidden="true">◐</span><span class="sr-only">{esc(ui["theme"])}</span></button>
+    </div>
+    <div class="prose">
+      {''.join(render_chapter_paragraphs(ch))}
+    </div>
+    <nav class="chapter-nav" aria-label="Chapter navigation">
+"""
+    if prev_ch:
+        page += f'<a class="chapter-nav-link prev" href="{book_url}{prev_ch["slug"]}/"><span>{esc(ui["prev"])}</span><strong>{esc(prev_ch["title"])}</strong></a>'
+    else:
+        page += f'<a class="chapter-nav-link prev" href="{book_url}"><span>{esc(ui["back_book"])}</span><strong>{esc(ui["contents"])}</strong></a>'
+    if next_ch:
+        page += f'<a class="chapter-nav-link next" href="{book_url}{next_ch["slug"]}/"><span>{esc(ui["next"])}</span><strong>{esc(next_ch["title"])}</strong></a>'
+    else:
+        page += f'<a class="chapter-nav-link next" href="{book_url}"><span>{esc(meta["end"])}</span><strong>{esc(meta["end_note"])}</strong></a>'
+    page += """
+    </nav>
+  </article>
+</main>
+"""
+    if not next_ch:
         page += f"""
 <section class="book-end-card">
   <span class="end-star" aria-hidden="true">✦</span>
@@ -1450,6 +1767,7 @@ def main() -> None:
     SITE.mkdir(exist_ok=True)
     all_chapters = {lang: extract_book(lang) for lang in BOOKS}
     spring_chapters = {lang: extract_spring(lang) for lang in SPRING}
+    summer_chapters = {lang: extract_summer(lang) for lang in SUMMER}
 
     write_page(SITE / "index.html", render_home())
     for lang, chapters in all_chapters.items():
@@ -1463,6 +1781,11 @@ def main() -> None:
         write_page(book_dir / "index.html", render_spring_book(lang, chapters))
         for index, ch in enumerate(chapters):
             write_page(book_dir / ch["slug"] / "index.html", render_spring_chapter(lang, chapters, index))
+    for lang, chapters in summer_chapters.items():
+        book_dir = SITE / lang / SUMMER[lang]["slug"]
+        write_page(book_dir / "index.html", render_summer_book(lang, chapters))
+        for index, ch in enumerate(chapters):
+            write_page(book_dir / ch["slug"] / "index.html", render_summer_chapter(lang, chapters, index))
     write_page(SITE / "es" / "index.html", render_spanish_redirect())
 
     print("Built site:")
@@ -1472,6 +1795,9 @@ def main() -> None:
     for lang, chapters in spring_chapters.items():
         total = sum(ch["words"] for ch in chapters)
         print(f"  {lang} (spring): {len(chapters)} sections, {total} words")
+    for lang, chapters in summer_chapters.items():
+        total = sum(ch["words"] for ch in chapters)
+        print(f"  {lang} (summer): {len(chapters)} sections, {total} words")
     print(f"  output: {SITE}")
 
 

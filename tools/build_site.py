@@ -26,6 +26,7 @@ DOCX = {
 }
 
 FR_CH3_PRELUDE = ROOT / "tools" / "fr_chapitre3_debut.txt"
+METRIKA_CONFIG = ROOT / "tools" / "metrika.json"
 ILLUSTRATION_LAYOUT = json.loads(
     (ROOT / "tools" / "illustration_layout.json").read_text(encoding="utf-8")
 )
@@ -303,6 +304,59 @@ SPRING = {
             ("the-bears-awakening", "The Bear’s Awakening", "02-probuzhdenie-medvedya.txt", ["10-1.jpg"]),
             ("the-great-water", "The Great Water", "03-bolshaya-voda.txt", ["11-1.jpg", "11-2.jpg"]),
             ("the-may-storm", "The May Storm", "04-mayskaya-groza.txt", ["12-1.jpg", "12-2.jpg"]),
+        ],
+    },
+    "fr": {
+        "slug": "le-printemps-a-molodoy-tud",
+        "title": "Le Printemps à Molodoy Tud",
+        "kicker": "Livre deux",
+        "description": (
+            "Le deuxième livre de la série : le dégel de mars et la première partie "
+            "de pêche, le réveil de l’Ours, la grande crue et l’orage de mai. Le "
+            "printemps à Molodoy Tud, c’est le temps où la rivière revient dans son "
+            "lit et où les amis se retrouvent."
+        ),
+        "cover": "cover-spring-1085.jpg",
+        "cover_small": "cover-spring-800.jpg",
+        "cover_micro": "cover-spring-480.jpg",
+        "cover_alt": (
+            "Couverture du livre « Le Printemps à Molodoy Tud » : de jeunes loutres "
+            "sur le ponton au bord de la Tudovka, des bateaux en écorce et des "
+            "pissenlits"
+        ),
+        "end": "Fin du deuxième livre",
+        "end_note": "Et l’été viendra ensuite.",
+        "chapters": [
+            ("le-degel", "Le Dégel", "01-kapel.txt", ["09-1.jpg", "09-2.jpg"]),
+            ("le-reveil-de-lours", "Le Réveil de l’Ours", "02-probuzhdenie-medvedya.txt", ["10-1.jpg"]),
+            ("les-grandes-eaux", "Les Grandes Eaux", "03-bolshaya-voda.txt", ["11-1.jpg", "11-2.jpg"]),
+            ("lorage-de-mai", "L’Orage de mai", "04-mayskaya-groza.txt", ["12-1.jpg", "12-2.jpg"]),
+        ],
+    },
+    "es": {
+        "slug": "la-primavera-en-molodoi-tud",
+        "title": "La Primavera en Molodói Tud",
+        "kicker": "Libro dos",
+        "description": (
+            "El segundo libro de la serie: el deshielo de marzo y la primera parte "
+            "de pesca, el despertar del Oso, la gran crecida y la tormenta de mayo. "
+            "La primavera en Molodói Tud, es el tiempo en que el río vuelve a su "
+            "lecho y los amigos se encuentran."
+        ),
+        "cover": "cover-spring-1085.jpg",
+        "cover_small": "cover-spring-800.jpg",
+        "cover_micro": "cover-spring-480.jpg",
+        "cover_alt": (
+            "Portada del libro « La Primavera en Molodói Tud »: jóvenes nutrias "
+            "en el pontón al borde de la Tudovka, botes de corteza y diente de león"
+        ),
+        "end": "Fin del segundo libro",
+        "end_note": "Y el verano llegará después.",
+        "chapters": [
+            ("el-deshielo", "El Deshielo", "01-kapel.txt", ["09-1.jpg", "09-2.jpg"]),
+            ("el-despertar-del-oso", "El Despertar del Oso", "02-probuzhdenie-medvedya.txt", ["10-1.jpg"]),
+            ("las-grandes-aguas", "Las Grandes Aguas", "03-bolshaya-voda.txt", ["11-1.jpg", "11-2.jpg"]),
+            ("la-tempestad-de-mayo", "La Tempestad de mayo", "04-mayskaya-groza.txt", ["12-1.jpg", "12-2.jpg"]),
         ],
     },
 }
@@ -689,6 +743,36 @@ def illustration_html(
     )
 
 
+METRIKA_TEMPLATE = """  <!-- Yandex.Metrika counter -->
+  <script type="text/javascript">
+    (function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+    m[i].l=1*new Date();
+    for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+    k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})
+    (window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
+    ym(__COUNTER__, "init", {clickmap:true, trackLinks:true, accurateTrackBounce:true});
+  </script>
+  <noscript><div><img src="https://mc.yandex.ru/watch/__COUNTER__" style="position:absolute; left:-9999px;" alt=""></div></noscript>
+  <!-- /Yandex.Metrika counter -->
+"""
+
+
+def metrika_counter() -> str:
+    try:
+        data = json.loads(METRIKA_CONFIG.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return ""
+    counter = str(data.get("counter", "")).strip()
+    return counter if re.fullmatch(r"\d{6,12}", counter) else ""
+
+
+def metrika_snippet() -> str:
+    counter = metrika_counter()
+    if not counter:
+        return ""
+    return METRIKA_TEMPLATE.replace("__COUNTER__", counter)
+
+
 def head(
     *,
     lang: str,
@@ -721,7 +805,7 @@ def head(
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Literata:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/site.css?v={asset_version(SITE / 'assets' / 'site.css')}">
 {alt_tags}
-</head>
+{metrika_snippet()}</head>
 <body class="{extra_class}">
 """
 
@@ -835,7 +919,7 @@ def render_home() -> str:
             "kicker": "Книга вторая",
             "title": spring["title"],
             "lead": spring["description"],
-            "meta": "Русский · English · Français и Español готовятся",
+            "meta": "Русский · English · Français · Español",
             "eager": False,
         },
     ]

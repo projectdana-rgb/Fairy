@@ -398,7 +398,7 @@ SUMMER = {
         "end_note": "А дальше будет осень.",
         "chapters": [
             ("samyy-dlinnyy-den", "Самый длинный день", "01-samyy-dlinnyy-den.txt", ["13-1.jpg", "13-2.jpg"]),
-            ("ryzhaya-polyana", "Рыжая поляна", "02-ryzhaya-polyana.txt", ["14-1.jpg", "14-2.jpg"]),
+            ("grybnaya-polyana", "Грибная поляна", "02-grybnaya-polyana.txt", ["14-1.jpg", "14-2.jpg"]),
             ("medvezhya-paseka", "Медвежья пасека", "03-medvezhya-paseka.txt", ["15-1.jpg", "15-3.jpg"]),
             ("posledniy-den-leta", "Последний день лета", "04-posledniy-den-leta.txt", ["16-1.jpg", "16-2.jpg"]),
         ],
@@ -411,7 +411,7 @@ SUMMER_ILLUSTRATION_LAYOUT = {
             ("13-1.jpg", "Из-за поворота дороги показалась Мурка"),
             ("13-2.jpg", "К вечеру солнце опустилось ниже к лесу"),
         ],
-        "ryzhaya-polyana": [
+        "grybnaya-polyana": [
             ("14-1.jpg", "Это следы кабана"),
             ("14-2.jpg", "Сестрёнки лет девяти и десяти"),
         ],

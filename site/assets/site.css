@@ -262,6 +262,12 @@ a {
   margin: 20px auto 0;
 }
 
+.home-buy {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(20px, 3vw, 30px);
+}
+
 .books-spread {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

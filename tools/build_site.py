@@ -1037,6 +1037,9 @@ def render_home() -> str:
     <p class="eyebrow">Литературный сайт серии</p>
     <h1>Сказки Молодого Туда</h1>
     <p class="lead">{esc(annotation)}</p>
+    <div class="home-buy">
+      {buy_button("ru")}
+    </div>
   </section>
 
   <section class="books-spread" aria-label="Книги серии">
@@ -1098,7 +1101,7 @@ def render_book(lang: str, chapters: list[dict]) -> str:
       <div class="book-actions">
         <a class="button button-primary" href="{book_url}{first['slug']}/">{esc(ui["start"])}</a>
         <a class="button button-ghost" href="#contents">{esc(ui["contents"])}</a>
-        {buy_button(lang)}
+        {buy_button(lang) if lang == "ru" else ""}
       </div>
       <div class="book-facts">
         <span>{len(chapters) - 1} {esc(ui["chapters"])}</span>
@@ -1196,7 +1199,7 @@ def render_chapter(lang: str, chapters: list[dict], index: int) -> str:
   <p class="eyebrow">{esc(ui["end"])}</p>
   <h2>{esc(ui["end_note"])}</h2>
   <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>
-  {buy_button(lang)}{continuation}
+  {continuation}
 </section>
 """
     page += f'<script src="/assets/site.js?v={asset_version(SITE / "assets" / "site.js")}"></script>\n'
@@ -1497,7 +1500,6 @@ def render_spring_book(lang: str, chapters: list[dict]) -> str:
       <div class="book-actions">
         <a class="button button-primary" href="{book_url}{first['slug']}/">{esc(ui["start"])}</a>
         <a class="button button-ghost" href="#contents">{esc(ui["contents"])}</a>
-        {buy_button(lang)}
       </div>
       <div class="book-facts">
         <span>{len(chapters)} {esc(count_label)}</span>
@@ -1590,7 +1592,6 @@ def render_spring_chapter(lang: str, chapters: list[dict], index: int) -> str:
   <p class="eyebrow">{esc(meta["end"])}</p>
   <h2>{esc(meta["end_note"])}</h2>
   <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>
-  {buy_button(lang)}
   {continuation}
 </section>
 """
@@ -1639,7 +1640,6 @@ def render_summer_book(lang: str, chapters: list[dict]) -> str:
       <div class="book-actions">
         <a class="button button-primary" href="{book_url}{first['slug']}/">{esc(ui["start"])}</a>
         <a class="button button-ghost" href="#contents">{esc(ui["contents"])}</a>
-        {buy_button(lang)}
       </div>
       <div class="book-facts">
         <span>{len(chapters)} {esc(count_label)}</span>
@@ -1726,7 +1726,6 @@ def render_summer_chapter(lang: str, chapters: list[dict], index: int) -> str:
   <p class="eyebrow">{esc(meta["end"])}</p>
   <h2>{esc(meta["end_note"])}</h2>
   <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>
-  {buy_button(lang)}
 </section>
 """
     page += f'<script src="/assets/site.js?v={asset_version(SITE / "assets" / "site.js")}"></script>\n'

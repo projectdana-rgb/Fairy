@@ -27,6 +27,7 @@ DOCX = {
 
 FR_CH3_PRELUDE = ROOT / "tools" / "fr_chapitre3_debut.txt"
 METRIKA_CONFIG = ROOT / "tools" / "metrika.json"
+PUBLISHER_URL = "https://ridero.ru/author/din_diana_8nfuk/"
 ILLUSTRATION_LAYOUT = json.loads(
     (ROOT / "tools" / "illustration_layout.json").read_text(encoding="utf-8")
 )
@@ -66,6 +67,8 @@ UI = {
         "read": "Читать",
         "to_book": "К книге",
         "home": "На главную",
+        "buy": "Купить на Ridero",
+        "buy_title": "Страница Дианы Дин на сайте издательства Ridero",
         "cover_alt": "Обложка книги «{title}»",
     },
     "en": {
@@ -99,6 +102,8 @@ UI = {
         "read": "Read",
         "to_book": "The book",
         "home": "Home",
+        "buy": "Buy on Ridero",
+        "buy_title": "Diana Din’s page on the Ridero publisher’s website",
         "cover_alt": "Cover of the book “{title}”",
     },
     "fr": {
@@ -132,6 +137,8 @@ UI = {
         "read": "Lire",
         "to_book": "Le livre",
         "home": "Accueil",
+        "buy": "Acheter sur Ridero",
+        "buy_title": "La page de Diana Din sur le site de l’éditeur Ridero",
         "cover_alt": "Couverture du livre « {title} »",
     },
     "es": {
@@ -165,6 +172,8 @@ UI = {
         "read": "Leer",
         "to_book": "El libro",
         "home": "Inicio",
+        "buy": "Comprar en Ridero",
+        "buy_title": "La página de Diana Din en la web de la editorial Ridero",
         "cover_alt": "Portada del libro « {title} »",
     },
 }
@@ -860,6 +869,16 @@ def footer(lang: str) -> str:
 """
 
 
+def buy_button(lang: str) -> str:
+    ui = UI[lang]
+    return (
+        f'<a class="button button-buy" href="{PUBLISHER_URL}" '
+        f'target="_blank" rel="noopener noreferrer" '
+        f'title="{esc(ui["buy_title"])}">{esc(ui["buy"])}'
+        f'<span class="button-icon" aria-hidden="true">↗</span></a>'
+    )
+
+
 def reading_time(words: int, lang: str) -> str:
     minutes = max(1, round(words / 180))
     return f"{minutes} {UI[lang]['minutes']}"
@@ -1009,6 +1028,7 @@ def render_book(lang: str, chapters: list[dict]) -> str:
       <div class="book-actions">
         <a class="button button-primary" href="{book_url}{first['slug']}/">{esc(ui["start"])}</a>
         <a class="button button-ghost" href="#contents">{esc(ui["contents"])}</a>
+        {buy_button(lang)}
       </div>
       <div class="book-facts">
         <span>{len(chapters) - 1} {esc(ui["chapters"])}</span>
@@ -1105,7 +1125,8 @@ def render_chapter(lang: str, chapters: list[dict], index: int) -> str:
   <span class="end-star" aria-hidden="true">✦</span>
   <p class="eyebrow">{esc(ui["end"])}</p>
   <h2>{esc(ui["end_note"])}</h2>
-  <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>{continuation}
+  <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>
+  {buy_button(lang)}{continuation}
 </section>
 """
     page += f'<script src="/assets/site.js?v={asset_version(SITE / "assets" / "site.js")}"></script>\n'
@@ -1301,6 +1322,7 @@ def render_spring_book(lang: str, chapters: list[dict]) -> str:
       <div class="book-actions">
         <a class="button button-primary" href="{book_url}{first['slug']}/">{esc(ui["start"])}</a>
         <a class="button button-ghost" href="#contents">{esc(ui["contents"])}</a>
+        {buy_button(lang)}
       </div>
       <div class="book-facts">
         <span>{len(chapters)} {esc(count_label)}</span>
@@ -1387,6 +1409,7 @@ def render_spring_chapter(lang: str, chapters: list[dict], index: int) -> str:
   <p class="eyebrow">{esc(meta["end"])}</p>
   <h2>{esc(meta["end_note"])}</h2>
   <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>
+  {buy_button(lang)}
 </section>
 """
     page += f'<script src="/assets/site.js?v={asset_version(SITE / "assets" / "site.js")}"></script>\n'

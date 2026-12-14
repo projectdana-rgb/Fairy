@@ -12,6 +12,7 @@ import html
 import json
 import os
 import re
+import shutil
 import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -402,6 +403,11 @@ SUMMER = {
             ("medvezhya-paseka", "Медвежья пасека", "03-medvezhya-paseka.txt", ["15-1.jpg", "15-3.jpg"]),
             ("posledniy-den-leta", "Последний день лета", "04-posledniy-den-leta.txt", ["16-1.jpg", "16-2.jpg"]),
         ],
+        # Slugs that readers may still have in bookmarks after a chapter rename.
+        "retired": {
+            "samyy-dlinnyy-den": "solntsye",
+            "ryzhaya-polyana": "grybnaya-polyana",
+        },
     },
 }
 
@@ -1762,6 +1768,45 @@ def write_page(path: Path, content: str) -> None:
     path.write_text(content, encoding="utf-8")
 
 
+def render_redirect(title: str, book_title: str, rel_target: str) -> str:
+    """A small page that keeps an old chapter URL working after a rename."""
+    return f"""<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="robots" content="noindex, follow">
+  <meta http-equiv="refresh" content="0; url={rel_target}">
+  <link rel="canonical" href="{rel_target}">
+  <title>{esc(title)} — {esc(book_title)}</title>
+</head>
+<body>
+  <p>Эта страница переехала: <a href="{rel_target}">{esc(title)}</a>.</p>
+</body>
+</html>
+"""
+
+
+def settle_book_dir(
+    book_dir: Path, chapters: list[dict], retired: dict[str, str], book_title: str
+) -> None:
+    """Drop chapter folders that no longer exist and keep old slugs as redirects."""
+    keep = {ch["slug"] for ch in chapters} | set(retired)
+    if book_dir.is_dir():
+        for child in sorted(book_dir.iterdir()):
+            if child.is_dir() and child.name not in keep:
+                shutil.rmtree(child)
+    if not retired:
+        return
+    titles = {ch["slug"]: ch["title"] for ch in chapters}
+    rel_dir = book_dir.relative_to(SITE).as_posix()
+    for old_slug, new_slug in retired.items():
+        rel_target = f"/{rel_dir}/{new_slug}/"
+        write_page(
+            book_dir / old_slug / "index.html",
+            render_redirect(titles.get(new_slug, new_slug), book_title, rel_target),
+        )
+
+
 def main() -> None:
     SITE.mkdir(exist_ok=True)
     all_chapters = {lang: extract_book(lang) for lang in BOOKS}
@@ -1775,16 +1820,21 @@ def main() -> None:
         write_page(book_dir / "index.html", render_book(lang, chapters))
         for index, ch in enumerate(chapters):
             write_page(book_dir / ch["slug"] / "index.html", render_chapter(lang, chapters, index))
+        settle_book_dir(book_dir, chapters, {}, BOOKS[lang]["title"])
     for lang, chapters in spring_chapters.items():
         book_dir = SITE / lang / SPRING[lang]["slug"]
         write_page(book_dir / "index.html", render_spring_book(lang, chapters))
         for index, ch in enumerate(chapters):
             write_page(book_dir / ch["slug"] / "index.html", render_spring_chapter(lang, chapters, index))
+        settle_book_dir(book_dir, chapters, {}, SPRING[lang]["title"])
     for lang, chapters in summer_chapters.items():
         book_dir = SITE / lang / SUMMER[lang]["slug"]
         write_page(book_dir / "index.html", render_summer_book(lang, chapters))
         for index, ch in enumerate(chapters):
             write_page(book_dir / ch["slug"] / "index.html", render_summer_chapter(lang, chapters, index))
+        settle_book_dir(
+            book_dir, chapters, SUMMER[lang].get("retired", {}), SUMMER[lang]["title"]
+        )
     write_page(SITE / "es" / "index.html", render_spanish_redirect())
 
     print("Built site:")

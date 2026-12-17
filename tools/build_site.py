@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Build the static reading site for «Сказки Молодого Туда».
 
-The first book is read from the DOCX files in ~/Downloads; the spring and
-summer books are read from the plain-text sources in tools/. The text is
+The first book is read from the DOCX files in ~/Downloads; the spring, summer
+and autumn books are read from the plain-text sources in tools/. The text is
 cleaned of layout artefacts, split into chapters and rendered as static HTML.
 """
 
@@ -105,7 +105,7 @@ UI = {
         "to_book": "The book",
         "home": "Home",
         "buy": "Buy on Ridero",
-        "buy_title": "Diana Din’s page on the Ridero publisher’s website",
+        "buy_title": "Diana Dean’s page on the Ridero publisher’s website",
         "cover_alt": "Cover of the book “{title}”",
     },
     "fr": {
@@ -140,7 +140,7 @@ UI = {
         "to_book": "Le livre",
         "home": "Accueil",
         "buy": "Acheter sur Ridero",
-        "buy_title": "La page de Diana Din sur le site de l’éditeur Ridero",
+        "buy_title": "La page de Diana Dean sur le site de l’éditeur Ridero",
         "cover_alt": "Couverture du livre « {title} »",
     },
     "es": {
@@ -175,7 +175,7 @@ UI = {
         "to_book": "El libro",
         "home": "Inicio",
         "buy": "Comprar en Ridero",
-        "buy_title": "La página de Diana Din en la web de la editorial Ridero",
+        "buy_title": "La página de Diana Dean en la web de la editorial Ridero",
         "cover_alt": "Portada del libro « {title} »",
     },
 }
@@ -432,10 +432,140 @@ SUMMER_ILLUSTRATION_LAYOUT = {
     },
 }
 
+# The fourth book is assembled from the autumn chapters in tools/autumn/ and
+# the autumn illustrations in site/assets/autumn/.
+AUTUMN = {
+    "ru": {
+        "slug": "osen-v-molodom-tude",
+        "title": "Осень в Молодом Туде",
+        "kicker": "Книга четвёртая",
+        "description": (
+            "Четвёртая книга серии: первый туман и бабье лето, звёздный дождь "
+            "Драконид, утёнок, который боялся летать, и первый снег. Осень в "
+            "Молодом Туде тихая и задумчивая: лес стоит разноцветный, небо "
+            "становится выше, а друзья учатся видеть чудеса в обычном и "
+            "бережно провожать осень."
+        ),
+        "cover": "cover-autumn-1085.jpg",
+        "cover_small": "cover-autumn-800.jpg",
+        "cover_micro": "cover-autumn-480.jpg",
+        "cover_width": 1085,
+        "cover_height": 1350,
+        "cover_alt": (
+            "Обложка книги «Осень в Молодом Туде»: лесные друзья собрались на "
+            "берегу реки и смотрят на звёздный дождь, на ветке горит фонарь, "
+            "а внизу лежит первый снег"
+        ),
+        "end": "Конец четвёртой книги",
+        "end_note": "А впереди снова зима.",
+        "chapters": [
+            ("zayats-v-tumane", "Заяц в тумане", "01-zayats-v-tumane.txt", ["17-1.jpg", "17-2.jpg", "17-3.jpg", "17-4.jpg"]),
+            ("babye-leto", "Бабье лето", "02-babye-leto.txt", ["18-1.jpg", "18-2.jpg", "18-3.jpg"]),
+            ("drakonidy", "Дракониды", "03-drakonidy.txt", ["19-1.jpg", "19-2.jpg", "19-3.jpg", "19-4.jpg"]),
+            ("utenok-kotoryy-boyalsya-letat", "Утёнок, который боялся летать", "03a-utenok-kotoryy-boyalsya-letat.txt", ["20-1.jpg", "20-2.jpg"]),
+            ("pervyy-sneg", "Первый снег", "04-pervyy-sneg.txt", ["21-1.jpg", "21-2.jpg", "21-3.jpg", "21-4.jpg"]),
+        ],
+    },
+    "en": {
+        "slug": "autumn-in-molodoy-tud",
+        "title": "Autumn in Molodoy Tud",
+        "kicker": "Book Four",
+        "description": (
+            "The fourth book in the series: the first fog and Indian summer, the "
+            "Draconid meteor shower, a duckling who was afraid to fly, and the "
+            "first snow. Autumn in Molodoy Tud is quiet and thoughtful: the forest "
+            "stands in all its colours, the sky grows higher, and the friends learn "
+            "to see wonders in ordinary things and to see autumn gently on its way."
+        ),
+        "cover": "cover-autumn-1085.jpg",
+        "cover_small": "cover-autumn-800.jpg",
+        "cover_micro": "cover-autumn-480.jpg",
+        "cover_width": 1085,
+        "cover_height": 1350,
+        "cover_alt": (
+            "Cover of the book “Autumn in Molodoy Tud”: forest friends gathered "
+            "on the riverbank watching a meteor shower, with a lantern glowing on "
+            "a branch and the first snow on the ground"
+        ),
+        "end": "The end of the fourth book",
+        "end_note": "And ahead, winter returns.",
+        "chapters": [
+            ("the-hare-in-the-fog", "The Hare in the Fog", "01-zayats-v-tumane.txt", ["17-1.jpg", "17-2.jpg", "17-3.jpg", "17-4.jpg"]),
+            ("indian-summer", "Indian Summer", "02-babye-leto.txt", ["18-1.jpg", "18-2.jpg", "18-3.jpg"]),
+            ("the-draconids", "The Draconids", "03-drakonidy.txt", ["19-1.jpg", "19-2.jpg", "19-3.jpg", "19-4.jpg"]),
+            ("the-duckling-who-was-afraid-to-fly", "The Duckling Who Was Afraid to Fly", "03a-utenok-kotoryy-boyalsya-letat.txt", ["20-1.jpg", "20-2.jpg"]),
+            ("the-first-snow", "The First Snow", "04-pervyy-sneg.txt", ["21-1.jpg", "21-2.jpg", "21-3.jpg", "21-4.jpg"]),
+        ],
+    },
+}
+
+AUTUMN_ILLUSTRATION_LAYOUT = {
+    "ru": {
+        "zayats-v-tumane": [
+            ("17-1.jpg", "Мама намотала ему на шею тёплый платок"),
+            ("17-2.jpg", "Прямо перед ним из тумана поднимался огромный мохнатый великан"),
+            ("17-3.jpg", "Клуша налила Пуфу большую кружку горячего чая"),
+            ("17-4.jpg", "Пуф постоял под рябиной, послушал"),
+        ],
+        "babye-leto": [
+            ("18-1.jpg", "поставил на берегу деревянный мольберт"),
+            ("18-2.jpg", "Через полчаса вся компания уже сидела на траве возле мольберта"),
+            ("18-3.jpg", "На траве, прижатые камешками, сохли картины"),
+        ],
+        "drakonidy": [
+            ("19-1.jpg", "На перилах, перебирая лапками и отряхивая с крыльев дорожную пыль, сидел Зяблик"),
+            ("19-2.jpg", "Зяблик остался на Тудовке до вечера"),
+            ("19-3.jpg", "лучше всего смотреть на них сразу после заката"),
+            ("19-4.jpg", "Котята замерли, прижавшись друг к другу"),
+        ],
+        "utenok-kotoryy-boyalsya-letat": [
+            ("20-1.jpg", "Мама Утка подплыла к коряге, на которой сидел Крячик"),
+            ("20-2.jpg", "Он поднялся выше камышей, увидел с высоты весь пруд"),
+        ],
+        "pervyy-sneg": [
+            ("21-1.jpg", "Мама Выдра вздохнула, но достала с полки тёплый шарф"),
+            ("21-2.jpg", "У плотины было тихо"),
+            ("21-3.jpg", "вернулась с небольшим деревянным гребнем из ивовой ветки"),
+            ("21-4.jpg", "снял с шеи шарф и намотал его поверх маминого"),
+        ],
+    },
+    "en": {
+        "the-hare-in-the-fog": [
+            ("17-1.jpg", "wound a warm scarf around his neck"),
+            ("17-2.jpg", "stood a huge shaggy giant"),
+            ("17-3.jpg", "poured Puff a large mug of hot tea"),
+            ("17-4.jpg", "Puff stood beneath the rowan tree and listened"),
+        ],
+        "indian-summer": [
+            ("18-1.jpg", "set up a wooden easel on the bank"),
+            ("18-2.jpg", "Half an hour later the whole company"),
+            ("18-3.jpg", "held down by little stones"),
+        ],
+        "the-draconids": [
+            ("19-1.jpg", "On the railing sat Chaffinch"),
+            ("19-2.jpg", "Chaffinch stayed on the Tudovka until evening"),
+            ("19-3.jpg", "while the Dragon stands high in the sky"),
+            ("19-4.jpg", "The kittens froze, pressed close together"),
+        ],
+        "the-duckling-who-was-afraid-to-fly": [
+            ("20-1.jpg", "Mama Duck swam up to the half-sunken root"),
+            ("20-2.jpg", "He rose above the reeds"),
+        ],
+        "the-first-snow": [
+            ("21-1.jpg", "took a warm scarf down from the shelf"),
+            ("21-2.jpg", "It was quiet at the dam"),
+            ("21-3.jpg", "came back with a small wooden comb"),
+            ("21-4.jpg", "took off his own scarf"),
+        ],
+    },
+}
+
 SPRING_DIR = ROOT / "tools" / "spring"
 SPRING_ASSETS = "spring"
 SUMMER_DIR = ROOT / "tools" / "summer"
 SUMMER_ASSETS = "summer"
+AUTUMN_DIR = ROOT / "tools" / "autumn"
+AUTUMN_ASSETS = "autumn"
 
 LANG_ORDER = ["ru", "en", "fr", "es"]
 LANG_LABELS = {
@@ -965,13 +1095,13 @@ def render_home() -> str:
     }
     annotation = (
         "Серия сказок о Молодом Туде — это книги о временах года, где каждая глава "
-        "открывает новый сезон: от уютных зимних вечеров до светлых летних ночей. "
-        "Это тёплая история о маленьком выдрёнке и его лесных соседях, которая учит "
-        "любить природу и ценить дружбу."
+        "открывает новый сезон: от уютных зимних вечеров до светлых летних ночей и "
+        "тихой осени. Это тёплая история о маленьком выдрёнке и его лесных соседях, "
+        "которая учит любить природу и ценить дружбу."
     )
     page = head(
         lang=lang,
-        page_title="Сказки Молодого Туда — три книги о реке Тудовке",
+        page_title="Сказки Молодого Туда — четыре книги о реке Тудовке",
         description=annotation,
         alternates=alternates,
         extra_class="home-page",
@@ -979,6 +1109,7 @@ def render_home() -> str:
     winter = BOOKS["ru"]
     spring = SPRING["ru"]
     summer = SUMMER["ru"]
+    autumn = AUTUMN["ru"]
     tiles = [
         {
             "href": f"/ru/{winter['slug']}/",
@@ -1017,6 +1148,17 @@ def render_home() -> str:
             "meta": "Русский",
             "eager": False,
         },
+        {
+            "href": f"/ru/{autumn['slug']}/",
+            "cover": "/assets/autumn/cover-autumn-800.jpg",
+            "cover_small": "/assets/autumn/cover-autumn-480.jpg",
+            "alt": autumn["cover_alt"],
+            "kicker": autumn["kicker"],
+            "title": autumn["title"],
+            "lead": autumn["description"],
+            "meta": "Русский · English",
+            "eager": False,
+        },
     ]
     tiles_html = []
     for t in tiles:
@@ -1025,7 +1167,7 @@ def render_home() -> str:
             f'<a class="book-tile" href="{t["href"]}">'
             f'<span class="book-tile-cover">'
             f'<img src="{t["cover"]}" srcset="{t["cover_small"]} 480w, {t["cover"]} 800w" '
-            f'sizes="(max-width: 620px) 84vw, (max-width: 920px) 420px, 30vw" '
+            f'sizes="(max-width: 620px) 84vw, (max-width: 920px) 420px, 40vw" '
             f'width="800" height="1000" alt="{esc(t["alt"])}" {loading} decoding="async">'
             f'</span>'
             f'<span class="book-tile-body">'
@@ -1247,18 +1389,24 @@ def extract_text_book(
     source_dir: Path,
     assets_subdir: str,
     illustration_layout: dict[str, list[tuple[str, str]]] | None = None,
+    *,
+    skip_title: bool = False,
 ) -> list[dict]:
     chapters = []
     for slug, title, source, images in meta["chapters"]:
         raw = (source_dir / lang / source).read_text(encoding="utf-8")
         blocks: list = []
         verse: list[str] = []
+        title_pending = skip_title
         for line in raw.splitlines():
             line = line.strip()
             if not line:
                 if verse:
                     blocks.append(verse)
                     verse = []
+                continue
+            if title_pending:
+                title_pending = False
                 continue
             if line.startswith("|"):
                 verse.append(line[1:].strip())
@@ -1340,6 +1488,17 @@ def extract_summer(lang: str) -> list[dict]:
         SUMMER_DIR,
         SUMMER_ASSETS,
         SUMMER_ILLUSTRATION_LAYOUT.get(lang, {}),
+    )
+
+
+def extract_autumn(lang: str) -> list[dict]:
+    return extract_text_book(
+        lang,
+        AUTUMN[lang],
+        AUTUMN_DIR,
+        AUTUMN_ASSETS,
+        AUTUMN_ILLUSTRATION_LAYOUT.get(lang, {}),
+        skip_title=True,
     )
 
 
@@ -1461,6 +1620,68 @@ def header_summer(lang: str, *, book_href: str, back_label: str) -> str:
 def summer_alternates(index: int | None = None) -> dict[str, str]:
     out = {}
     for code, meta in SUMMER.items():
+        suffix = "" if index is None else f'{meta["chapters"][index][0]}/'
+        out[code] = f"/{code}/{meta['slug']}/{suffix}"
+    return out
+
+
+def autumn_cover_html(meta: dict) -> str:
+    return (
+        f'<picture>\n'
+        f'        <source media="(max-width: 640px)" '
+        f'srcset="/assets/{AUTUMN_ASSETS}/{meta["cover_micro"]}">\n'
+        f'        <source media="(max-width: 1000px)" '
+        f'srcset="/assets/{AUTUMN_ASSETS}/{meta["cover_small"]}">\n'
+        f'        <img src="/assets/{AUTUMN_ASSETS}/{meta["cover"]}" '
+        f'width="{meta["cover_width"]}" height="{meta["cover_height"]}" '
+        f'alt="{esc(meta["cover_alt"])}">\n'
+        f'      </picture>'
+    )
+
+
+def language_switch_autumn(lang: str) -> str:
+    bits = []
+    for code in LANG_ORDER:
+        label, short, _ = LANG_LABELS[code]
+        if code in AUTUMN:
+            href = f'/{code}/{AUTUMN[code]["slug"]}/'
+            active = " is-active" if code == lang else ""
+            bits.append(
+                f'<a class="lang-pill{active}" href="{href}" hreflang="{code}" lang="{code}" '
+                f'title="{esc(AUTUMN[code]["title"])}">{short}'
+                f'<span class="sr-only"> {esc(label)}</span></a>'
+            )
+        else:
+            bits.append(
+                f'<span class="lang-pill is-disabled" lang="{code}" '
+                f'title="{esc(label)} — {esc(UI[lang]["coming_soon"])}">{short}'
+                f'<span class="sr-only"> {esc(label)}</span></span>'
+            )
+    return (
+        f'<nav class="lang-switch" aria-label="{esc(UI[lang]["language"])}">'
+        + "".join(bits)
+        + "</nav>"
+    )
+
+
+def header_autumn(lang: str, *, book_href: str, back_label: str) -> str:
+    ui = UI[lang]
+    return f"""<header class="topbar">
+  <a class="brand" href="/" aria-label="{esc(ui["series"])} — {esc(ui["home"])}">
+    <span class="brand-mark" aria-hidden="true">✦</span>
+    <span class="brand-text">{esc(ui["series"])}</span>
+  </a>
+  <div class="topbar-actions">
+    <a class="topbar-link" href="{book_href}">{esc(back_label)}</a>
+    {language_switch_autumn(lang)}
+  </div>
+</header>
+"""
+
+
+def autumn_alternates(index: int | None = None) -> dict[str, str]:
+    out = {}
+    for code, meta in AUTUMN.items():
         suffix = "" if index is None else f'{meta["chapters"][index][0]}/'
         out[code] = f"/{code}/{meta['slug']}/{suffix}"
     return out
@@ -1726,12 +1947,159 @@ def render_summer_chapter(lang: str, chapters: list[dict], index: int) -> str:
 </main>
 """
     if not next_ch:
+        continuation = ""
+        if lang in AUTUMN:
+            continuation = (
+                f'<a class="button button-ghost" href="/{lang}/{AUTUMN[lang]["slug"]}/">'
+                f'{esc(AUTUMN[lang]["title"])}</a>'
+            )
         page += f"""
 <section class="book-end-card">
   <span class="end-star" aria-hidden="true">✦</span>
   <p class="eyebrow">{esc(meta["end"])}</p>
   <h2>{esc(meta["end_note"])}</h2>
   <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>
+  {continuation}
+</section>
+"""
+    page += f'<script src="/assets/site.js?v={asset_version(SITE / "assets" / "site.js")}"></script>\n'
+    page += footer(lang)
+    return page
+
+
+def render_autumn_book(lang: str, chapters: list[dict]) -> str:
+    ui = UI[lang]
+    meta = AUTUMN[lang]
+    book_url = f"/{lang}/{meta['slug']}/"
+    first = chapters[0]
+    count_label = ru_glava(len(chapters)) if lang == "ru" else ui["chapters"]
+    toc = []
+    for ch in chapters:
+        toc.append(
+            f'<li>'
+            f'<a class="toc-item" href="{book_url}{ch["slug"]}/">'
+            f'<span class="toc-number">✦</span>'
+            f'<span class="toc-body"><span class="toc-title">{esc(ch["title"])}</span>'
+            f'<span class="toc-meta">{esc(meta["kicker"])} · {reading_time(ch["words"], lang)}</span></span>'
+            f'<span class="toc-arrow" aria-hidden="true">→</span>'
+            f'</a></li>'
+        )
+    page = head(
+        lang=lang,
+        page_title=f"{meta['title']} — {ui['series']}",
+        description=meta["description"],
+        alternates=autumn_alternates(),
+        og_type="book",
+        extra_class="book-page",
+    )
+    page += header_autumn(lang, book_href="/", back_label=ui["back_home"])
+    page += f"""
+<main class="book-wrap">
+  <section class="book-hero">
+    <div class="book-cover">
+      {autumn_cover_html(meta)}
+    </div>
+    <div class="book-intro">
+      <p class="eyebrow">{esc(ui["series"])}</p>
+      <p class="book-kicker">{esc(meta["kicker"])}</p>
+      <h1>{esc(meta["title"])}</h1>
+      <p class="lead">{esc(meta["description"])}</p>
+      <div class="book-actions">
+        <a class="button button-primary" href="{book_url}{first['slug']}/">{esc(ui["start"])}</a>
+        <a class="button button-ghost" href="#contents">{esc(ui["contents"])}</a>
+      </div>
+      <div class="book-facts">
+        <span>{len(chapters)} {esc(count_label)}</span>
+        <span>·</span>
+        <span>{reading_time(sum(ch['words'] for ch in chapters), lang)}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="contents-section" id="contents">
+    <div class="section-heading">
+      <p class="eyebrow">{esc(meta["kicker"])}</p>
+      <h2>{esc(ui["contents"])}</h2>
+    </div>
+    <ol class="toc">
+      {''.join(toc)}
+    </ol>
+  </section>
+
+  <section class="end-note">
+    <span class="end-star" aria-hidden="true">✦</span>
+    <p>{esc(meta["end"])}. {esc(meta["end_note"])}</p>
+  </section>
+</main>
+{footer(lang)}"""
+    return page
+
+
+def render_autumn_chapter(lang: str, chapters: list[dict], index: int) -> str:
+    ui = UI[lang]
+    meta = AUTUMN[lang]
+    ch = chapters[index]
+    book_url = f"/{lang}/{meta['slug']}/"
+    prev_ch = chapters[index - 1] if index > 0 else None
+    next_ch = chapters[index + 1] if index + 1 < len(chapters) else None
+    page = head(
+        lang=lang,
+        page_title=f"{ch['title']} — {meta['title']}",
+        description=f"{ch['title']}. {meta['description']}",
+        alternates=autumn_alternates(index),
+        og_type="article",
+        extra_class="chapter-page",
+    )
+    page += header_autumn(lang, book_href=book_url, back_label=ui["back_book"])
+    page += """
+<div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+"""
+    page += f"""
+<main class="reader-wrap">
+  <article class="reader">
+    <header class="chapter-header">
+      <a class="chapter-book-link" href="{book_url}">{esc(meta["title"])}</a>
+      <p class="eyebrow">{esc(meta["kicker"])}</p>
+      <h1>{esc(ch["title"])}</h1>
+      <p class="chapter-meta">{reading_time(ch["words"], lang)}</p>
+    </header>
+    <div class="reader-controls" aria-label="{esc(ui["controls"])}">
+      <button type="button" data-action="font-down"><span aria-hidden="true">A−</span><span class="sr-only">{esc(ui["font_down"])}</span></button>
+      <button type="button" data-action="font-up"><span aria-hidden="true">A+</span><span class="sr-only">{esc(ui["font_up"])}</span></button>
+      <button type="button" data-action="theme"><span aria-hidden="true">◐</span><span class="sr-only">{esc(ui["theme"])}</span></button>
+    </div>
+    <div class="prose">
+      {''.join(render_chapter_paragraphs(ch))}
+    </div>
+    <nav class="chapter-nav" aria-label="Chapter navigation">
+"""
+    if prev_ch:
+        page += f'<a class="chapter-nav-link prev" href="{book_url}{prev_ch["slug"]}/"><span>{esc(ui["prev"])}</span><strong>{esc(prev_ch["title"])}</strong></a>'
+    else:
+        page += f'<a class="chapter-nav-link prev" href="{book_url}"><span>{esc(ui["back_book"])}</span><strong>{esc(ui["contents"])}</strong></a>'
+    if next_ch:
+        page += f'<a class="chapter-nav-link next" href="{book_url}{next_ch["slug"]}/"><span>{esc(ui["next"])}</span><strong>{esc(next_ch["title"])}</strong></a>'
+    else:
+        page += f'<a class="chapter-nav-link next" href="{book_url}"><span>{esc(meta["end"])}</span><strong>{esc(meta["end_note"])}</strong></a>'
+    page += """
+    </nav>
+  </article>
+</main>
+"""
+    if not next_ch:
+        continuation = ""
+        if lang in BOOKS:
+            continuation = (
+                f'<a class="button button-ghost" href="/{lang}/{BOOKS[lang]["slug"]}/">'
+                f'{esc(BOOKS[lang]["title"])}</a>'
+            )
+        page += f"""
+<section class="book-end-card">
+  <span class="end-star" aria-hidden="true">✦</span>
+  <p class="eyebrow">{esc(meta["end"])}</p>
+  <h2>{esc(meta["end_note"])}</h2>
+  <a class="button button-primary" href="{book_url}">{esc(ui["to_book"])}</a>
+  {continuation}
 </section>
 """
     page += f'<script src="/assets/site.js?v={asset_version(SITE / "assets" / "site.js")}"></script>\n'
@@ -1778,7 +2146,7 @@ def render_redirect(title: str, book_title: str, rel_target: str) -> str:
   <meta http-equiv="refresh" content="0; url={rel_target}">
   <link rel="canonical" href="{rel_target}">
   <title>{esc(title)} — {esc(book_title)}</title>
-</head>
+{metrika_snippet()}</head>
 <body>
   <p>Эта страница переехала: <a href="{rel_target}">{esc(title)}</a>.</p>
 </body>
@@ -1812,6 +2180,7 @@ def main() -> None:
     all_chapters = {lang: extract_book(lang) for lang in BOOKS}
     spring_chapters = {lang: extract_spring(lang) for lang in SPRING}
     summer_chapters = {lang: extract_summer(lang) for lang in SUMMER}
+    autumn_chapters = {lang: extract_autumn(lang) for lang in AUTUMN}
 
     write_page(SITE / "index.html", render_home())
     for lang, chapters in all_chapters.items():
@@ -1835,6 +2204,12 @@ def main() -> None:
         settle_book_dir(
             book_dir, chapters, SUMMER[lang].get("retired", {}), SUMMER[lang]["title"]
         )
+    for lang, chapters in autumn_chapters.items():
+        book_dir = SITE / lang / AUTUMN[lang]["slug"]
+        write_page(book_dir / "index.html", render_autumn_book(lang, chapters))
+        for index, ch in enumerate(chapters):
+            write_page(book_dir / ch["slug"] / "index.html", render_autumn_chapter(lang, chapters, index))
+        settle_book_dir(book_dir, chapters, {}, AUTUMN[lang]["title"])
     write_page(SITE / "es" / "index.html", render_spanish_redirect())
 
     print("Built site:")
@@ -1847,6 +2222,9 @@ def main() -> None:
     for lang, chapters in summer_chapters.items():
         total = sum(ch["words"] for ch in chapters)
         print(f"  {lang} (summer): {len(chapters)} sections, {total} words")
+    for lang, chapters in autumn_chapters.items():
+        total = sum(ch["words"] for ch in chapters)
+        print(f"  {lang} (autumn): {len(chapters)} sections, {total} words")
     print(f"  output: {SITE}")
 
 

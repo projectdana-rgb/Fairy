@@ -409,6 +409,35 @@ SUMMER = {
             "ryzhaya-polyana": "grybnaya-polyana",
         },
     },
+    "en": {
+        "slug": "summer-in-molodoy-tud",
+        "title": "Summer in Molodoy Tud",
+        "kicker": "Book Three",
+        "description": (
+            "The third book in the Tales of Molodoy Tud series: the long June days "
+            "and bright nights are coming, the forest glades are covered with "
+            "mushrooms and berries, the time has come to gather honey, and then "
+            "the last day of summer arrives."
+        ),
+        "cover": "cover-summer-1085.jpg",
+        "cover_small": "cover-summer-800.jpg",
+        "cover_micro": "cover-summer-480.jpg",
+        "cover_width": 1085,
+        "cover_height": 1187,
+        "cover_alt": (
+            "Cover of the book “Summer in Molodoy Tud”: Bear playing a banjo "
+            "beneath an old lime tree, with Otterling, Beaverling, Puff, Annie "
+            "and Murka nearby, and a church visible on the high bank"
+        ),
+        "end": "The End of the Third Book",
+        "end_note": "And next comes autumn.",
+        "chapters": [
+            ("the-solstice", "The Solstice", "01-solntsye.txt", ["13-1.jpg", "13-2.jpg"]),
+            ("the-mushroom-glade", "The Mushroom Glade", "02-grybnaya-polyana.txt", ["14-1.jpg", "14-2.jpg"]),
+            ("the-bears-apiary", "The Bear’s Apiary", "03-medvezhya-paseka.txt", ["15-1.jpg", "15-3.jpg"]),
+            ("the-last-day-of-summer", "The Last Day of Summer", "04-posledniy-den-leta.txt", ["16-1.jpg", "16-2.jpg"]),
+        ],
+    },
 }
 
 SUMMER_ILLUSTRATION_LAYOUT = {
@@ -428,6 +457,24 @@ SUMMER_ILLUSTRATION_LAYOUT = {
         "posledniy-den-leta": [
             ("16-1.jpg", "Выдрик и Бобрик сидели на мостках"),
             ("16-2.jpg", "Кукушка улыбнулась им, подхватила свои чемоданчики"),
+        ],
+    },
+    "en": {
+        "the-solstice": [
+            ("13-1.jpg", "came up out of it with white whiskers"),
+            ("13-2.jpg", "nightingale in the alder by the river began"),
+        ],
+        "the-mushroom-glade": [
+            ("14-1.jpg", "step quietly aside and let him pass"),
+            ("14-2.jpg", "her nose buried in her kerchief"),
+        ],
+        "the-bears-apiary": [
+            ("15-1.jpg", "became steady and calm again"),
+            ("15-3.jpg", "sealed with white waxen caps"),
+        ],
+        "the-last-day-of-summer": [
+            ("16-1.jpg", "the floats did not move"),
+            ("16-2.jpg", "rose lightly above the glade"),
         ],
     },
 }
@@ -1145,7 +1192,7 @@ def render_home() -> str:
             "kicker": summer["kicker"],
             "title": summer["title"],
             "lead": summer["description"],
-            "meta": "Русский",
+            "meta": "Русский · English",
             "eager": False,
         },
         {

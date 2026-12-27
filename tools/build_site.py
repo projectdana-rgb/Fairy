@@ -689,6 +689,32 @@ OTHER_ILLUSTRATION_LAYOUT = {
     },
 }
 
+OTHER_BOOKS = {
+    "ru": [
+        {
+            "slug": "7-tsvetov-schastya",
+            "title": "7 цветов счастья",
+            "kicker": "Книга · 7 глав",
+            "description": (
+                "Семь сказок о семи цветах: от солнечного поля и цветущей пустыни "
+                "до горной реки, моря, дали и радуги после дождя."
+            ),
+            "cover": "flowers-cover.jpg",
+            "end": "Конец книги",
+            "end_note": "А другие истории ещё впереди.",
+            "chapters": [
+                ("zheltyy", "Жёлтый", "7-tsvetov-schastya/01-zheltyy.txt", ["flowers-1.jpg"]),
+                ("krasnyy", "Красный", "7-tsvetov-schastya/02-krasnyy.txt", ["flowers-2.jpg"]),
+                ("oranzhevyy", "Оранжевый", "7-tsvetov-schastya/03-oranzhevyy.txt", ["flowers-3.jpg"]),
+                ("zelyonyy", "Зелёный", "7-tsvetov-schastya/04-zelyonyy.txt", ["flowers-4.jpg"]),
+                ("goluboy", "Голубой", "7-tsvetov-schastya/05-goluboy.txt", ["flowers-5.jpg"]),
+                ("siniy", "Синий", "7-tsvetov-schastya/06-siniy.txt", ["flowers-6.jpg"]),
+                ("fioletovyy", "Фиолетовый", "7-tsvetov-schastya/07-fioletovyy.txt", ["flowers-7.jpg"]),
+            ],
+        }
+    ],
+}
+
 SPRING_DIR = ROOT / "tools" / "spring"
 SPRING_ASSETS = "spring"
 SUMMER_DIR = ROOT / "tools" / "summer"
@@ -1653,6 +1679,18 @@ def extract_other(lang: str) -> list[dict]:
     )
 
 
+def extract_other_books(lang: str) -> list[tuple[dict, list[dict]]]:
+    return [
+        (
+            book,
+            extract_text_book(
+                lang, book, OTHER_DIR, OTHER_ASSETS, None, skip_title=True
+            ),
+        )
+        for book in OTHER_BOOKS.get(lang, [])
+    ]
+
+
 def spring_cover_html(meta: dict) -> str:
     return (
         f'<picture>\n'
@@ -2272,37 +2310,75 @@ def header_other(lang: str, *, back_href: str, back_label: str) -> str:
 """
 
 
-def render_other_index(lang: str, stories: list[dict]) -> str:
+def other_card_html(
+    lang: str,
+    *,
+    href: str,
+    title: str,
+    kicker: str,
+    blurb: str | None,
+    cover: str | None,
+    words: int,
+) -> str:
+    ui = UI[lang]
+    cover_html = ""
+    if cover:
+        size = jpeg_size(SITE / "assets" / OTHER_ASSETS / cover)
+        dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
+        cover_html = (
+            f'<div class="other-card-cover">'
+            f'<img src="/assets/{OTHER_ASSETS}/{cover}"{dims} '
+            f'alt="{esc(title)}" loading="lazy" decoding="async">'
+            f'</div>'
+        )
+    blurb_html = f'<p class="book-tile-lead">{esc(blurb)}</p>' if blurb else ""
+    return (
+        f'<a class="other-card" href="{href}">'
+        f'{cover_html}'
+        f'<div class="other-card-body">'
+        f'<span class="book-tile-kicker">{esc(kicker)} · '
+        f'{esc(reading_time(words, lang))}</span>'
+        f'<h3 class="other-card-title">{esc(title)}</h3>'
+        f'{blurb_html}'
+        f'<span class="book-tile-cta">{esc(ui["read"])} '
+        f'<span aria-hidden="true">→</span></span>'
+        f'</div>'
+        f'</a>'
+    )
+
+
+def render_other_index(
+    lang: str, stories: list[dict], books: list[tuple[dict, list[dict]]] | None = None
+) -> str:
     ui = UI[lang]
     meta = OTHER_STORIES[lang]
     section_url = f"/{lang}/{meta['slug']}/"
     cards = []
+    for book, chapters in books or []:
+        cards.append(
+            other_card_html(
+                lang,
+                href=f"{section_url}{book['slug']}/",
+                title=book["title"],
+                kicker=book["kicker"],
+                blurb=book["description"],
+                cover=book["cover"],
+                words=sum(ch["words"] for ch in chapters),
+            )
+        )
     teasers = meta.get("teasers", {})
     for ch in stories:
         cover, blurb = teasers.get(ch["slug"], (None, None))
-        cover_html = ""
-        if cover:
-            size = jpeg_size(SITE / "assets" / OTHER_ASSETS / cover)
-            dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
-            cover_html = (
-                f'<div class="other-card-cover">'
-                f'<img src="/assets/{OTHER_ASSETS}/{cover}"{dims} '
-                f'alt="{esc(ch["title"])}" loading="lazy" decoding="async">'
-                f'</div>'
-            )
-        blurb_html = f'<p class="book-tile-lead">{esc(blurb)}</p>' if blurb else ""
         cards.append(
-            f'<a class="other-card" href="{section_url}{ch["slug"]}/">'
-            f'{cover_html}'
-            f'<div class="other-card-body">'
-            f'<span class="book-tile-kicker">{esc(meta["kicker"])} · '
-            f'{esc(reading_time(ch["words"], lang))}</span>'
-            f'<h3 class="other-card-title">{esc(ch["title"])}</h3>'
-            f'{blurb_html}'
-            f'<span class="book-tile-cta">{esc(ui["read"])} '
-            f'<span aria-hidden="true">→</span></span>'
-            f'</div>'
-            f'</a>'
+            other_card_html(
+                lang,
+                href=f"{section_url}{ch['slug']}/",
+                title=ch["title"],
+                kicker=meta["kicker"],
+                blurb=blurb,
+                cover=cover,
+                words=ch["words"],
+            )
         )
     page = head(
         lang=lang,
@@ -2312,7 +2388,7 @@ def render_other_index(lang: str, stories: list[dict]) -> str:
         extra_class="book-page",
     )
     page += header_other(lang, back_href="/", back_label=ui["back_home"])
-    if stories:
+    if cards:
         content = f"""
   <section class="other-grid" aria-label="{esc(ui["contents"])}">
     {''.join(cards)}
@@ -2337,21 +2413,98 @@ def render_other_index(lang: str, stories: list[dict]) -> str:
     return page
 
 
-def render_other_story(lang: str, stories: list[dict], index: int) -> str:
+def render_other_book_index(
+    lang: str, book: dict, chapters: list[dict]
+) -> str:
+    ui = UI[lang]
+    meta = OTHER_STORIES[lang]
+    section_url = f"/{lang}/{meta['slug']}/"
+    book_url = f"{section_url}{book['slug']}/"
+    size = jpeg_size(SITE / "assets" / OTHER_ASSETS / book["cover"])
+    dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
+    toc = []
+    for i, ch in enumerate(chapters, 1):
+        toc.append(
+            f'<li>'
+            f'<a class="toc-item" href="{book_url}{ch["slug"]}/">'
+            f'<span class="toc-number">{i:02d}</span>'
+            f'<span class="toc-body"><span class="toc-title">{esc(ch["title"])}</span>'
+            f'<span class="toc-meta">{esc(reading_time(ch["words"], lang))}</span></span>'
+            f'<span class="toc-arrow" aria-hidden="true">→</span>'
+            f'</a></li>'
+        )
+    page = head(
+        lang=lang,
+        page_title=f"{book['title']} — {meta['title']}",
+        description=book["description"],
+        og_type="book",
+        extra_class="book-page",
+    )
+    page += header_other(lang, back_href=section_url, back_label=ui["back_other"])
+    page += f"""
+<main class="book-wrap">
+  <section class="book-hero">
+    <div class="book-cover">
+      <img src="/assets/{OTHER_ASSETS}/{book['cover']}"{dims}
+           alt="{esc(ui['cover_alt'].format(title=book['title']))}">
+    </div>
+    <div class="book-intro">
+      <p class="eyebrow">{esc(meta["title"])}</p>
+      <p class="book-kicker">{esc(book["kicker"])}</p>
+      <h1>{esc(book["title"])}</h1>
+      <p class="lead">{esc(book["description"])}</p>
+      <div class="book-actions">
+        <a class="button button-primary" href="{book_url}{chapters[0]['slug']}/">{esc(ui["start"])}</a>
+        <a class="button button-ghost" href="#contents">{esc(ui["contents"])}</a>
+      </div>
+      <div class="book-facts">
+        <span>{len(chapters)} {esc(ui["chapters"])}</span>
+        <span>·</span>
+        <span>{esc(reading_time(sum(ch['words'] for ch in chapters), lang))}</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="contents-section" id="contents">
+    <div class="section-heading">
+      <p class="eyebrow">{esc(book["title"])}</p>
+      <h2>{esc(ui["contents"])}</h2>
+    </div>
+    <ol class="toc">
+      {''.join(toc)}
+    </ol>
+  </section>
+</main>
+{footer(lang)}"""
+    return page
+
+
+def render_other_story(
+    lang: str, stories: list[dict], index: int, *, book: dict | None = None
+) -> str:
     ui = UI[lang]
     meta = OTHER_STORIES[lang]
     ch = stories[index]
     section_url = f"/{lang}/{meta['slug']}/"
+    parent_url = f"{section_url}{book['slug']}/" if book else section_url
+    parent_title = book["title"] if book else meta["title"]
+    kicker = book["kicker"] if book else meta["kicker"]
+    description = (
+        f"{ch['title']}. {book['description'] if book else meta['description']}"
+    )
+    end = book["end"] if book else meta["end"]
+    end_note = book["end_note"] if book else meta["end_note"]
+    back_label = ui["back_book"] if book else ui["back_other"]
     prev_ch = stories[index - 1] if index > 0 else None
     next_ch = stories[index + 1] if index + 1 < len(stories) else None
     page = head(
         lang=lang,
-        page_title=f"{ch['title']} — {meta['title']}",
-        description=f"{ch['title']}. {meta['description']}",
+        page_title=f"{ch['title']} — {parent_title}",
+        description=description,
         og_type="article",
         extra_class="chapter-page",
     )
-    page += header_other(lang, back_href=section_url, back_label=ui["back_other"])
+    page += header_other(lang, back_href=parent_url, back_label=back_label)
     page += """
 <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
 """
@@ -2359,8 +2512,8 @@ def render_other_story(lang: str, stories: list[dict], index: int) -> str:
 <main class="reader-wrap">
   <article class="reader">
     <header class="chapter-header">
-      <a class="chapter-book-link" href="{section_url}">{esc(meta["title"])}</a>
-      <p class="eyebrow">{esc(meta["kicker"])}</p>
+      <a class="chapter-book-link" href="{parent_url}">{esc(parent_title)}</a>
+      <p class="eyebrow">{esc(kicker)}</p>
       <h1>{esc(ch["title"])}</h1>
       <p class="chapter-meta">{reading_time(ch["words"], lang)}</p>
     </header>
@@ -2375,13 +2528,13 @@ def render_other_story(lang: str, stories: list[dict], index: int) -> str:
     <nav class="chapter-nav" aria-label="Story navigation">
 """
     if prev_ch:
-        page += f'<a class="chapter-nav-link prev" href="{section_url}{prev_ch["slug"]}/"><span>{esc(ui["prev"])}</span><strong>{esc(prev_ch["title"])}</strong></a>'
+        page += f'<a class="chapter-nav-link prev" href="{parent_url}{prev_ch["slug"]}/"><span>{esc(ui["prev"])}</span><strong>{esc(prev_ch["title"])}</strong></a>'
     else:
-        page += f'<a class="chapter-nav-link prev" href="{section_url}"><span>{esc(ui["back_other"])}</span><strong>{esc(ui["contents"])}</strong></a>'
+        page += f'<a class="chapter-nav-link prev" href="{parent_url}"><span>{esc(back_label)}</span><strong>{esc(ui["contents"])}</strong></a>'
     if next_ch:
-        page += f'<a class="chapter-nav-link next" href="{section_url}{next_ch["slug"]}/"><span>{esc(ui["next"])}</span><strong>{esc(next_ch["title"])}</strong></a>'
+        page += f'<a class="chapter-nav-link next" href="{parent_url}{next_ch["slug"]}/"><span>{esc(ui["next"])}</span><strong>{esc(next_ch["title"])}</strong></a>'
     else:
-        page += f'<a class="chapter-nav-link next" href="{section_url}"><span>{esc(meta["end"])}</span><strong>{esc(meta["end_note"])}</strong></a>'
+        page += f'<a class="chapter-nav-link next" href="{parent_url}"><span>{esc(end)}</span><strong>{esc(end_note)}</strong></a>'
     page += """
     </nav>
   </article>
@@ -2391,9 +2544,10 @@ def render_other_story(lang: str, stories: list[dict], index: int) -> str:
         page += f"""
 <section class="book-end-card">
   <span class="end-star" aria-hidden="true">✦</span>
-  <p class="eyebrow">{esc(meta["end"])}</p>
-  <h2>{esc(meta["end_note"])}</h2>
-  <a class="button button-primary" href="{section_url}">{esc(ui["back_other"])}</a>
+  <p class="eyebrow">{esc(end)}</p>
+  <h2>{esc(end_note)}</h2>
+  <a class="button button-primary" href="{parent_url}">{esc(back_label)}</a>
+  {f'<a class="button button-ghost" href="{section_url}">{esc(ui["back_other"])}</a>' if book else ''}
 </section>
 """
     page += f'<script src="/assets/site.js?v={asset_version(SITE / "assets" / "site.js")}"></script>\n'
@@ -2481,6 +2635,7 @@ def main() -> None:
     summer_chapters = {lang: extract_summer(lang) for lang in SUMMER}
     autumn_chapters = {lang: extract_autumn(lang) for lang in AUTUMN}
     other_stories = {lang: extract_other(lang) for lang in OTHER_STORIES}
+    other_books = {lang: extract_other_books(lang) for lang in OTHER_BOOKS}
 
     write_page(SITE / "index.html", render_home())
     for lang, chapters in all_chapters.items():
@@ -2512,13 +2667,25 @@ def main() -> None:
         settle_book_dir(book_dir, chapters, {}, AUTUMN[lang]["title"])
     for lang, stories in other_stories.items():
         section_dir = SITE / lang / OTHER_STORIES[lang]["slug"]
-        write_page(section_dir / "index.html", render_other_index(lang, stories))
+        write_page(
+            section_dir / "index.html",
+            render_other_index(lang, stories, other_books.get(lang, [])),
+        )
         for index, story in enumerate(stories):
             write_page(
                 section_dir / story["slug"] / "index.html",
                 render_other_story(lang, stories, index),
             )
         settle_book_dir(section_dir, stories, {}, OTHER_STORIES[lang]["title"])
+        for book, chapters in other_books.get(lang, []):
+            book_dir = section_dir / book["slug"]
+            write_page(book_dir / "index.html", render_other_book_index(lang, book, chapters))
+            for index in range(len(chapters)):
+                write_page(
+                    book_dir / chapters[index]["slug"] / "index.html",
+                    render_other_story(lang, chapters, index, book=book),
+                )
+            settle_book_dir(book_dir, chapters, {}, book["title"])
     write_page(SITE / "es" / "index.html", render_spanish_redirect())
 
     print("Built site:")
@@ -2536,6 +2703,8 @@ def main() -> None:
         print(f"  {lang} (autumn): {len(chapters)} sections, {total} words")
     for lang, stories in other_stories.items():
         total = sum(ch["words"] for ch in stories)
+        for _, chapters in other_books.get(lang, []):
+            total += sum(ch["words"] for ch in chapters)
         print(f"  {lang} (other stories): {len(stories)} stories, {total} words")
     print(f"  output: {SITE}")
 

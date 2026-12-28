@@ -2406,6 +2406,9 @@ def render_other_index(
     <p class="eyebrow">{esc(meta["kicker"])}</p>
     <h1>{esc(meta["title"])}</h1>
     <p class="lead">{esc(meta["description"])}</p>
+    <div class="book-actions">
+      <a class="button button-buy" href="https://litmarket.ru/diana-din-p1944541/books" target="_blank" rel="noopener noreferrer">Скачать на Литмаркет<span class="button-icon" aria-hidden="true">↗</span></a>
+    </div>
   </section>
 {content}
 </main>

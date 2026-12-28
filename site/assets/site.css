@@ -480,6 +480,10 @@ html[data-theme="paper"] .home-hero .eyebrow {
   margin: 20px auto 0;
 }
 
+.other-hero .book-actions {
+  justify-content: center;
+}
+
 .other-empty {
   display: flex;
   flex-direction: column;
